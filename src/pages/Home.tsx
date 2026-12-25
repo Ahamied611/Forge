@@ -10,7 +10,7 @@ import { displayWeight, formatNumber, formatWeight, mlToFlOz } from '../domain/u
 import { healthOn } from '../services/health.ts'
 import { LogBody } from '../ui/BodySheets.tsx'
 import { useForge, useLive } from '../ui/context.tsx'
-import { HealthCard } from '../ui/Health.tsx'
+import { HealthCard, StepsLine, useStepEnergy } from '../ui/Health.tsx'
 import { Bar, Button, Card, cx, Empty, Ring, Stat } from '../ui/kit.tsx'
 import { Page } from '../ui/Page.tsx'
 import { recordText, recordTitle } from '../ui/records.ts'
@@ -27,6 +27,7 @@ export function Home() {
   const training = useLive(async (d) => ({ history: await repo.exposures(d), done: await repo.completedWorkouts(d), routines: (await d.workout_templates.toArray()).filter((t) => !t.deleted_at), goal: await repo.goal(d, 'workouts_per_week'), logged: (await d.diary_entries.where('local_date').above(addDays(today, -7)).toArray()).filter((e) => !e.deleted_at) }), [today])
   const weights = useLive(async (d) => (await repo.bodyEntries(d, 'weight')).map((w) => ({ date: w.local_date, value: w.value })))
   const recs = useRecs()
+  const walk = useStepEnergy(today, day?.goals)
   if (!day || !training || !weights) return null
 
   const total = sumNutrition(day.entries), goals = day.goals
@@ -39,7 +40,7 @@ export function Home() {
   const weekVolume = (from: string, to: string) => training.history.filter((e) => e.date >= from && e.date < to).reduce((a, e) => a + sessionVolume(e.sets), 0)
   const volume = weekVolume(week, addDays(week, 7)), last = weekVolume(addDays(week, -7), week)
   const weight = rollingAverage(weights).at(-1), month = comparePeriods(weights, today, 30)
-  const kcalLeft = goals ? goals.kcal - total.kcal : null
+  const kcalTarget = goals ? goals.kcal + (walk?.extra ?? 0) : null, kcalLeft = kcalTarget === null ? null : kcalTarget - total.kcal
   const lastByRoutine = (id: string) => training.done.find((w) => w.template_id === id)?.started_at ?? ''
   // The routine for today's weekday if one is set, otherwise the one that has waited longest.
   const next = training.routines.find((t) => t.weekday === new Date().getDay()) ?? [...training.routines].sort((a, b) => (lastByRoutine(a.id) < lastByRoutine(b.id) ? -1 : 1))[0]
@@ -53,8 +54,8 @@ export function Home() {
         <div className="grid gap-3">
           <Card>
             <div className="flex items-center gap-5">
-              <Ring value={total.kcal} max={goals?.kcal ?? null} size={136} label={goals ? `${formatNumber(total.kcal, 0)} of ${formatNumber(goals.kcal, 0)} kcal eaten` : `${formatNumber(total.kcal, 0)} kcal eaten`}>
-                <div className="num text-[28px] leading-none" data-testid="kcal-eaten">{formatNumber(total.kcal, 0)}</div><div className="mt-1 text-sm text-mute">{goals ? `of ${formatNumber(goals.kcal, 0)} kcal` : 'kcal'}</div>
+              <Ring value={total.kcal} max={kcalTarget} size={136} label={kcalTarget !== null ? `${formatNumber(total.kcal, 0)} of ${formatNumber(kcalTarget, 0)} kcal eaten` : `${formatNumber(total.kcal, 0)} kcal eaten`}>
+                <div className="num text-[28px] leading-none" data-testid="kcal-eaten">{formatNumber(total.kcal, 0)}</div><div className="mt-1 text-sm text-mute">{kcalTarget !== null ? `of ${formatNumber(kcalTarget, 0)} kcal` : 'kcal'}</div>
               </Ring>
               <div className="grid min-w-0 flex-1 gap-3">
                 {([['Protein', 'protein_g'], ['Carbs', 'carbs_g'], ['Fat', 'fat_g']] as const).map(([label, k]) => (
@@ -65,6 +66,7 @@ export function Home() {
               <span>{kcalLeft === null ? <Link to="/settings" className="inline-flex min-h-10 items-center underline underline-offset-4">Set your daily targets</Link> : kcalLeft >= 0 ? <><span className="num text-ink">{formatNumber(kcalLeft, 0)}</span> kcal left</> : <><span className="num text-ink">{formatNumber(-kcalLeft, 0)}</span> kcal over target</>}</span>
               <span className="flex items-center gap-1.5"><Droplet size={16} strokeWidth={1.5} /><span className="num">{formatNumber(water(ml), 0)}{goals ? `/${formatNumber(water(goals.water_ml), 0)}` : ''}</span> {oz ? 'fl oz' : 'ml'}</span>
             </div>
+            <StepsLine walk={walk} />
           </Card>
           <Card title={!trained && next?.weekday === new Date().getDay() ? 'Today' : 'Next workout'}>
             {next ? <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="truncate text-lg">{next.name}</p><p className="text-sm text-mute">{trained ? 'You already trained today' : lastByRoutine(next.id) ? `Last done ${formatDate(lastByRoutine(next.id).slice(0, 10))}` : 'Not done yet'}</p></div><Button variant={trained ? 'secondary' : 'primary'} onClick={() => start({ templateId: next.id })}>Start</Button></div>

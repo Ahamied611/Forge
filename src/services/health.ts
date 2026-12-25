@@ -21,11 +21,17 @@ export async function connectHealth() {
 /** iOS never says whether reading was refused. Missing, refused and unreadable all come back as unknown. */
 const known = <T>(work: Promise<T | null>) => work.catch((e) => { console.warn('Apple Health could not be read', e); return null })
 
+/** Steps of one local day. iOS adds them up itself, so steps seen by both the watch and the phone count once. */
+export function readSteps(date: string, now = new Date()): Promise<number | null> {
+  const [y, m, d] = date.split('-').map(Number), from = new Date(y, m - 1, d), next = new Date(y, m - 1, d + 1)
+  if (from > now) return Promise.resolve(null)
+  return known(Health.queryAggregated({ dataType: 'steps', startDate: from.toISOString(), endDate: (next < now ? next : now).toISOString(), bucket: 'day', aggregation: 'sum' }).then(({ samples: [s] }) => (s ? Math.round(s.value) : null)))
+}
+
 export async function readHealth(now = new Date()): Promise<HealthToday> {
   const day = (offset: number, hour = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour).toISOString()
   const [steps, sleep, restingHr] = await Promise.all([
-    // iOS adds these up itself, so steps seen by both the watch and the phone count once.
-    known(Health.queryAggregated({ dataType: 'steps', startDate: day(0), endDate: now.toISOString(), bucket: 'day', aggregation: 'sum' }).then(({ samples: [s] }) => (s ? Math.round(s.value) : null))),
+    readSteps(localDate(now), now),
     known(Health.readSamples({ dataType: 'sleep', startDate: day(-1, 18), endDate: day(0, 14), limit: 1000 }).then((r) => sleepMinutes(r.samples))),
     known(Health.readSamples({ dataType: 'restingHeartRate', startDate: day(-7), endDate: now.toISOString(), limit: 1, ascending: false }).then(({ samples: [s] }) => (s ? { bpm: Math.round(s.value), date: localDate(new Date(s.startDate)) } : null))),
   ])

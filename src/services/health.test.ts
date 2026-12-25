@@ -3,20 +3,20 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { openDb, type ForgeDB } from '../data/db.ts'
 import { bodyEntries, remove } from '../data/repo.ts'
 
-const phone = vi.hoisted(() => ({ asked: [] as any[], samples: {} as Record<string, any[]>, steps: [] as any[], locked: false }))
+const phone = vi.hoisted(() => ({ asked: [] as any[], samples: {} as Record<string, any[]>, steps: [] as any[], ranges: [] as string[][], locked: false }))
 vi.mock('./device.ts', () => ({ NATIVE: true }))
 vi.mock('@capgo/capacitor-health', () => ({ Health: {
   isAvailable: async () => ({ available: true }),
   requestAuthorization: async (o: unknown) => { phone.asked.push(o); return {} },
-  queryAggregated: async () => { if (phone.locked) throw new Error('Protected health data is inaccessible'); return { samples: phone.steps } },
+  queryAggregated: async (o: any) => { phone.ranges.push([o.startDate, o.endDate]); if (phone.locked) throw new Error('Protected health data is inaccessible'); return { samples: phone.steps } },
   readSamples: async (o: any) => { if (phone.locked) throw new Error('Protected health data is inaccessible'); return { samples: phone.samples[o.dataType] ?? [] } },
 } }))
-import { connectHealth, disconnectHealth, healthOn, importWeights, readHealth } from './health.ts'
+import { connectHealth, disconnectHealth, healthOn, importWeights, readHealth, readSteps } from './health.ts'
 
 let db: ForgeDB
 beforeEach(() => {
   db = openDb(`h-${crypto.randomUUID()}`)
-  Object.assign(phone, { asked: [], samples: {}, steps: [], locked: false })
+  Object.assign(phone, { asked: [], samples: {}, steps: [], ranges: [], locked: false })
   const disk = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => void disk.set(k, v), removeItem: (k: string) => void disk.delete(k) })
 })
@@ -54,4 +54,12 @@ it('brings each weigh-in over once, and a deleted one stays deleted', async () =
   await remove(db, 'body_entries', w!.id)
   await importWeights(db)
   expect(await bodyEntries(db, 'weight')).toEqual([])
+})
+
+it('reads the steps of one whole day, and of today only up to now', async () => {
+  phone.steps = [{ value: 9100 }]
+  expect(await readSteps('2026-01-01', now)).toBe(9100)
+  expect(await readSteps('2026-01-02', now)).toBe(9100)
+  expect(phone.ranges).toEqual([[new Date(2026, 0, 1).toISOString(), new Date(2026, 0, 2).toISOString()], [new Date(2026, 0, 2).toISOString(), now.toISOString()]])
+  expect(await readSteps('2026-01-03', now)).toBeNull()
 })

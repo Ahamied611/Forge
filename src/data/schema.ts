@@ -35,7 +35,7 @@ export const schemas = {
   }),
   preferences: row({
     weight_unit: z.enum(['lb', 'kg']).default('lb'), length_unit: z.enum(['in', 'cm']).default('in'), theme: z.enum(['dark', 'light']).default('dark'), color_scheme: z.enum(COLOR_SCHEMES).default('aqua'),
-    include_warmups: z.boolean().default(false), rest_sound: z.boolean().default(true), rest_notifications: z.boolean().default(false),
+    include_warmups: z.boolean().default(false), rest_sound: z.boolean().default(true), rest_notifications: z.boolean().default(false), count_steps: z.boolean().default(true),
   }),
   nutrition_goals: row({ effective_from: date, source: z.enum(['estimated', 'manual']), kcal: n(0, 20000), protein_g: n(0, 2000), carbs_g: n(0, 3000), fat_g: n(0, 2000), fiber_g: opt(n(0, 500)), water_ml: int(0, 20000) }),
   goals: row({ kind: z.enum(['body_weight', 'body_fat', 'measurement', 'workouts_per_week']), label: text, start_value: opt(z.number()), target_value: n(0, 99999), target_date: opt(date), achieved_at: opt(ts) }),

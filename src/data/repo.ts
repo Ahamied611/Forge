@@ -22,8 +22,8 @@ const fixedId = (key: string) => v5(key, LIBRARY_NS)
 const PROFILE = fixedId('profile'), PREFS = fixedId('preferences')
 export const profile = (db: ForgeDB) => db.profiles.get(PROFILE)
 export const saveProfile = (db: ForgeDB, p: Draft<'profiles'>) => atomically(db, async () => save(db, 'profiles', { ...(await profile(db)), ...p, id: PROFILE }))
-export type Preferences = Pick<Row<'preferences'>, 'weight_unit' | 'length_unit' | 'theme' | 'color_scheme' | 'include_warmups' | 'rest_sound' | 'rest_notifications'>
-export const DEFAULT_PREFERENCES: Preferences = { weight_unit: 'lb', length_unit: 'in', theme: 'dark', color_scheme: 'aqua', include_warmups: false, rest_sound: true, rest_notifications: false }
+export type Preferences = Pick<Row<'preferences'>, 'weight_unit' | 'length_unit' | 'theme' | 'color_scheme' | 'include_warmups' | 'rest_sound' | 'rest_notifications' | 'count_steps'>
+export const DEFAULT_PREFERENCES: Preferences = { weight_unit: 'lb', length_unit: 'in', theme: 'dark', color_scheme: 'aqua', include_warmups: false, rest_sound: true, rest_notifications: false, count_steps: true }
 export const preferences = async (db: ForgeDB): Promise<Preferences> => ({ ...DEFAULT_PREFERENCES, ...(await db.preferences.get(PREFS)) })
 export const savePreferences = (db: ForgeDB, p: Partial<Preferences>) => atomically(db, async () => save(db, 'preferences', { ...(await preferences(db)), ...p, id: PREFS }))
 

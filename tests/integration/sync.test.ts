@@ -24,10 +24,10 @@ describe('sync', () => {
     expect(await water(b)).toMatchObject([{ ml: 250 }])
   })
   it('carries the chosen color scheme to another device', async () => {
-    await repo.savePreferences(a, { color_scheme: 'cobalt' })
+    await repo.savePreferences(a, { color_scheme: 'cobalt', count_steps: false })
     await sync(a, remote); await sync(b, remote)
     expect((await syncState(a)).pending).toBe(0)
-    expect((await repo.preferences(b)).color_scheme).toBe('cobalt')
+    expect(await repo.preferences(b)).toMatchObject({ color_scheme: 'cobalt', count_steps: false })
     await expect(sql("update preferences set color_scheme = 'pink' where user_id = $1", [u.uid])).rejects.toThrow(/check/)
   })
   it('does not duplicate when the reply is lost after the server saved the change', async () => {
