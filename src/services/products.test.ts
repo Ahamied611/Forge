@@ -1,0 +1,62 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { openDb, type ForgeDB } from '../data/db.ts'
+import { correctFood } from '../data/repo.ts'
+import { lookupBarcode, searchProducts } from './products.ts'
+
+let db: ForgeDB
+beforeEach(() => { db = openDb(`p-${crypto.randomUUID()}`) })
+const CODE = '3017620422003'
+const product = { code: CODE, status: 1, product: { product_name: 'Spread', nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3 } } }
+const reply = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
+
+describe('barcode lookup', () => {
+  it('saves a found product with its source, then answers from the device', async () => {
+    const f = reply(product)
+    const r = await lookupBarcode(db, CODE, f)
+    expect(r).toMatchObject({ status: 'found', food: { name: 'Spread', kcal: 539, carbs_g: null, source: 'open_food_facts', verification: 'database' } })
+    expect((await lookupBarcode(db, CODE, reply(null, 500))).status).toBe('found')
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+  it('asks only for that product, with nothing about the user', async () => {
+    const f = reply(product)
+    await lookupBarcode(db, CODE, f)
+    const [url, init] = (f as any).mock.calls[0]
+    expect(url).toMatch(new RegExp(`^https://world\\.openfoodfacts\\.org/api/v2/product/${CODE}`))
+    expect(init?.body).toBeUndefined()
+    expect(init?.credentials).toBe('omit')
+  })
+  it('says not found, never inventing a product', async () => {
+    expect(await lookupBarcode(db, CODE, reply({ status: 0 }, 404))).toEqual({ status: 'not_found', barcode: CODE })
+    expect(await lookupBarcode(db, CODE, reply({ status: 0 }))).toEqual({ status: 'not_found', barcode: CODE })
+    expect(await db.foods.count()).toBe(0)
+  })
+  it('says unavailable when offline, on a server error, on nonsense or after a timeout', async () => {
+    const offline = vi.fn(async () => { throw new TypeError('Failed to fetch') }) as unknown as typeof fetch
+    const html = vi.fn(async () => new Response('<html>', { status: 200 })) as unknown as typeof fetch
+    const hang = ((_u: string, i: RequestInit) => new Promise((_r, no) => i.signal!.addEventListener('abort', () => no(i.signal!.reason)))) as unknown as typeof fetch
+    for (const f of [offline, reply({}, 503), html]) expect((await lookupBarcode(db, CODE, f)).status).toBe('unavailable')
+    expect((await lookupBarcode(db, CODE, hang, 20)).status).toBe('unavailable')
+  })
+  it('refuses a misread code without a request', async () => {
+    const f = reply(product)
+    expect((await lookupBarcode(db, '3017620422004', f)).status).toBe('invalid')
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('uses the correction the user made earlier', async () => {
+    const r = await lookupBarcode(db, CODE, reply(product))
+    if (r.status !== 'found') throw new Error()
+    await correctFood(db, r.food.id, { kcal: 500 })
+    expect(await lookupBarcode(db, CODE, reply(product))).toMatchObject({ food: { kcal: 500, verification: 'manual' } })
+  })
+})
+
+describe('online search', () => {
+  it('returns usable products and skips the rest', async () => {
+    const r = await searchProducts('spread', reply({ products: [{ code: CODE, ...product.product }, { code: '1', product_name: '' }] }))
+    expect(r).toMatchObject({ status: 'ok', foods: [{ name: 'Spread' }] })
+  })
+  it('reports when the service is unavailable', async () => {
+    expect((await searchProducts('spread', reply({}, 503))).status).toBe('unavailable')
+  })
+})

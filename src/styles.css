@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/* Design tokens. Every colour, radius and font in the app comes from here. */
+@theme {
+  --color-*: initial;
+  --color-bg: #000000;
+  --color-panel: #0e0e10;
+  --color-card: #1c1c1e;
+  --color-raised: #29292c;
+  --color-line: #343437;
+  --color-ink: #f5f5f7;
+  --color-soft: #b9b9bf;
+  --color-mute: #97979e;
+  --color-accent: #62d5e2;
+  --color-on-accent: #04191c;
+  --color-accent-ink: #62d5e2;
+  --color-blue: #7da2f0;
+  --color-amber: #d9963a;
+  --color-red: #e0685f;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --radius-control: 10px;
+  --radius-card: 16px;
+}
+/* Color schemes, chosen in Settings. The default is aqua, above. */
+[data-scheme="aqua"] { --color-bg: #000000; --color-panel: #0e0e10; --color-card: #1c1c1e; --color-raised: #29292c; --color-line: #343437; --color-ink: #f5f5f7; --color-soft: #b9b9bf; --color-mute: #97979e; --color-accent: #62d5e2; --color-on-accent: #04191c; --color-accent-ink: #62d5e2; --color-blue: #7da2f0; --color-amber: #d9963a; --color-red: #e0685f; }
+[data-scheme="ember"] { --color-bg: #111010; --color-panel: #171615; --color-card: #1e1d1c; --color-raised: #2a2826; --color-line: #33312e; --color-ink: #f4f1ed; --color-soft: #b9b4ae; --color-mute: #97918a; --color-accent: #ff8b42; --color-on-accent: #1f0d00; --color-accent-ink: #ff8b42; --color-blue: #6d9fdc; --color-amber: #e3c04d; --color-red: #e5626b; }
+[data-scheme="cobalt"] { --color-bg: #0d0f13; --color-panel: #13161b; --color-card: #1a1d23; --color-raised: #262a32; --color-line: #2f343d; --color-ink: #f0f2f6; --color-soft: #b0b6c1; --color-mute: #8e95a1; --color-accent: #6aa6ff; --color-on-accent: #04142e; --color-accent-ink: #6aa6ff; --color-blue: #5cc4d6; --color-amber: #d9963a; --color-red: #e0685f; }
+[data-scheme="mono"] { --color-bg: #0b0b0b; --color-panel: #121212; --color-card: #1a1a1a; --color-raised: #282828; --color-line: #333333; --color-ink: #f5f5f5; --color-soft: #b8b8b8; --color-mute: #959595; --color-accent: #f5f5f5; --color-on-accent: #111111; --color-accent-ink: #f5f5f5; --color-blue: #8fb0d8; --color-amber: #d9963a; --color-red: #e0685f; }
+[data-scheme="lime"] { --color-bg: #0f1011; --color-panel: #151718; --color-card: #1b1d1f; --color-raised: #25282a; --color-line: #2c2f32; --color-ink: #f1f2ee; --color-soft: #b0b5b9; --color-mute: #8b9196; --color-accent: #c6f135; --color-on-accent: #14180a; --color-accent-ink: #c6f135; --color-blue: #6d9fdc; --color-amber: #d9963a; --color-red: #e0685f; }
+/* Light mode shares one set of surfaces; each scheme brings its accent. */
+[data-theme="light"] {
+  --color-bg: #f3f4f5; --color-panel: #fafafb; --color-card: #ffffff; --color-raised: #ebecee; --color-line: #dbdde0;
+  --color-ink: #16181a; --color-soft: #474d52; --color-mute: #62686e;
+  --color-blue: #3a6fb0; --color-amber: #97590f; --color-red: #b8433b;
+}
+:is([data-theme="light"], [data-theme="light"] *)[data-scheme="aqua"] { --color-accent: #3fbfcd; --color-on-accent: #04191c; --color-accent-ink: #0b6670; }
+:is([data-theme="light"], [data-theme="light"] *)[data-scheme="ember"] { --color-accent: #ff8b42; --color-on-accent: #1f0d00; --color-accent-ink: #a04600; }
+:is([data-theme="light"], [data-theme="light"] *)[data-scheme="cobalt"] { --color-accent: #2f6bd8; --color-on-accent: #ffffff; --color-accent-ink: #2459bd; }
+:is([data-theme="light"], [data-theme="light"] *)[data-scheme="mono"] { --color-accent: #1c1c1c; --color-on-accent: #ffffff; --color-accent-ink: #1c1c1c; }
+:is([data-theme="light"], [data-theme="light"] *)[data-scheme="lime"] { --color-accent: #b9e42a; --color-on-accent: #14180a; --color-accent-ink: #4b6100; }
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+  html[data-theme="light"] { color-scheme: light; }
+  body { @apply bg-bg text-ink font-sans antialiased; font-size: 15px; line-height: 1.45; overscroll-behavior-y: none; }
+  /* Long names must shorten, never widen the page. */
+  :where(.grid) > * { min-width: 0; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: not-allowed; opacity: .45; }
+  :focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; }
+  /* 16px stops Safari on iPhone from zooming into a field. */
+  input, select, textarea { font-size: 16px; }
+  input::placeholder, textarea::placeholder { color: var(--color-mute); opacity: 1; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(0 0 0 / .6); animation: dim .25s; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+}
+@utility num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@keyframes dim { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+@utility rise { animation: rise .25s var(--ease-out); }
+/* Motion runs once, when something appears or changes. Nothing loops. */
+@utility enter {
+  animation: enter .35s var(--ease-out) backwards;
+  &:nth-child(2) { animation-delay: 50ms; } &:nth-child(3) { animation-delay: 100ms; } &:nth-child(4) { animation-delay: 150ms; } &:nth-child(n + 5) { animation-delay: 200ms; }
+}
+@keyframes enter { from { transform: translateY(12px); opacity: 0; } }
+@utility pop { animation: pop .3s var(--ease-out) backwards; }
+@keyframes pop { from { transform: scale(.7); opacity: .3; } 60% { transform: scale(1.08); opacity: 1; } }
+@utility sweep { animation: sweep .8s var(--ease-out); }
+@keyframes sweep { from { stroke-dasharray: 0 1000; } }
+@utility grow { transform-origin: left; animation: grow .7s var(--ease-out); }
+@keyframes grow { from { transform: scaleX(0); } }
+@utility draw { animation: draw .9s var(--ease-out); }
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@utility lift { animation: lift .6s var(--ease-out); }
+@keyframes lift { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
