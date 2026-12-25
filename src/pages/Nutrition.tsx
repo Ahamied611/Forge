@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Copy, Plus, ScanBarcode } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import * as repo from '../data/repo.ts'
 import { MEALS, type Meal } from '../data/schema.ts'
 import { addDays, formatDate, localDate } from '../domain/dates.ts'
@@ -7,7 +8,7 @@ import { NUTRIENTS, sumNutrition } from '../domain/nutrition.ts'
 import { flOzToMl, formatNumber, mlToFlOz, parseNumber } from '../domain/units.ts'
 import { useForge, useLive } from '../ui/context.tsx'
 import { BarsChart } from '../ui/charts.tsx'
-import { Bar, Button, Card, Field, IconButton, Ring, Select, Sheet } from '../ui/kit.tsx'
+import { Bar, Button, Card, cx, Field, IconButton, Ring, Select, Sheet } from '../ui/kit.tsx'
 import { FoodSheet, MEAL_NAMES, NUTRIENT_NAMES, Quality } from '../ui/FoodSheet.tsx'
 import { Page } from '../ui/Page.tsx'
 
@@ -44,9 +45,10 @@ export function Nutrition() {
             <div className="flex items-center gap-5">
               <Ring value={total.kcal} max={goals?.kcal ?? null} size={128} label={goals ? `${formatNumber(total.kcal, 0)} of ${formatNumber(goals.kcal, 0)} kcal eaten` : `${formatNumber(total.kcal, 0)} kcal eaten`}><div className="num text-[26px] leading-none" data-testid="kcal-eaten">{formatNumber(total.kcal, 0)}</div><div className="mt-1 text-sm text-mute">{goals ? `of ${formatNumber(goals.kcal, 0)}` : 'kcal'}</div></Ring>
               <dl className="grid flex-1 gap-2.5">{(['protein_g', 'carbs_g', 'fat_g'] as const).map((k) => (
-                <div key={k}><div className="mb-1 flex items-baseline justify-between"><dt className="text-sm text-soft">{NUTRIENT_NAMES[k]}</dt><dd className="num text-sm"><span data-testid={k === 'protein_g' ? 'protein-eaten' : undefined}>{formatNumber(total[k], 0)}</span>{goals ? <span className="text-mute">/{formatNumber(goals[k], 0)} g</span> : ' g'}</dd></div><Bar value={total[k]} max={goals?.[k] ?? 0} tone={k === 'protein_g' ? 'accent' : 'mute'} /></div>))}</dl>
+                <div key={k}><div className="mb-1 flex items-baseline justify-between"><dt className="text-sm text-soft">{NUTRIENT_NAMES[k]}</dt><dd className="num text-sm whitespace-nowrap"><span data-testid={k === 'protein_g' ? 'protein-eaten' : undefined}>{formatNumber(total[k], 0)}</span>{goals ? <span className="text-mute">/{formatNumber(goals[k], 0)}<span className="max-[374px]:hidden"> g</span></span> : ' g'}</dd></div><Bar value={total[k]} max={goals?.[k] ?? 0} tone={k === 'protein_g' ? 'accent' : 'mute'} /></div>))}</dl>
             </div>
-            <p className="mt-4 text-sm text-soft">{left === null ? 'No daily targets yet. Set them in Settings.' : left >= 0 ? `${formatNumber(left, 0)} kcal left` : `${formatNumber(-left, 0)} kcal over target`}, fiber {formatNumber(total.fiber_g, 0)} g, saturated fat {formatNumber(total.sat_fat_g, 0)} g</p>
+            {left === null && <Link to="/settings" className="mt-3 flex min-h-10 items-center text-sm text-soft underline underline-offset-4">Set your daily targets</Link>}
+            <p className={cx('text-sm text-soft', left !== null && 'mt-4')}>{left === null ? 'Fiber' : left >= 0 ? `${formatNumber(left, 0)} kcal left, fiber` : `${formatNumber(-left, 0)} kcal over target, fiber`} {formatNumber(total.fiber_g, 0)} g, saturated fat {formatNumber(total.sat_fat_g, 0)} g</p>
             {missing.length > 0 && <p className="mt-2 text-sm text-amber">Some foods do not state {missing.map((n) => NUTRIENT_NAMES[n].toLowerCase()).join(', ')}, so the real total is higher.</p>}
           </Card>
           <Card title="Water" action={<button type="button" className="min-h-10 rounded-control px-2 text-sm text-soft hover:text-ink" onClick={() => setWaterOpen(true)}>Other amount</button>}>
@@ -66,7 +68,7 @@ export function Nutrition() {
               </Card>
             )
           })}
-          <Card title="Last 14 days"><BarsChart data={days} unit="kcal" label="Energy logged per day" /></Card>
+          <Card title="Last 14 days">{recent?.length ? <BarsChart data={days} unit="kcal" label="Energy logged per day" /> : <p className="text-sm text-mute">Nothing logged in the last 14 days.</p>}</Card>
         </div>
       </div>
       {adding && <FoodSheet meal={adding.meal} date={date} scan={adding.scan} onClose={() => setAdding(null)} />}

@@ -30,11 +30,13 @@ export function Progress() {
   )
 }
 
+const StartFirst = () => <Link to="/train" className="inline-flex min-h-11 items-center rounded-control bg-raised px-4 text-ink">Open Train</Link>
+
 function Strength() {
   const { prefs: { weight_unit: unit } } = useForge()
   const history = useLive((d) => repo.exposures(d))
   if (!history) return null
-  if (!history.length) return <Card><Empty>Your lifts appear here after your first finished workout.</Empty></Card>
+  if (!history.length) return <Card><Empty action={<StartFirst />}>Your lifts appear here after your first finished workout.</Empty></Card>
   const names = new Map(history.map((e) => [e.exerciseId, e.exerciseName]))
   const records = new Map(currentRecords(history).filter((r) => r.kind === 'best_e1rm').map((r) => [r.exerciseId, r]))
   const lifts = [...names].map(([id, name]) => { const h = history.filter((e) => e.exerciseId === id); return { id, name, n: h.length, last: h.at(-1)!.date, change: maxChange(h, addDays(localDate(), -90)), max: records.get(id) } }).sort((a, b) => b.n - a.n || (a.last < b.last ? 1 : -1))
@@ -55,7 +57,7 @@ function Volume() {
   const today = localDate()
   const history = useLive((d) => repo.exposures(d))
   if (!history) return null
-  if (!history.length) return <Card><Empty>Volume is weight times reps, added up over your finished workouts.</Empty></Card>
+  if (!history.length) return <Card><Empty action={<StartFirst />}>Volume is weight times reps, added up over your finished workouts.</Empty></Card>
   const by = new Map(volumeBy(history, period, { includeWarmups }).map((v) => [v.key, v.volume]))
   const keys = period === 'week' ? Array.from({ length: 12 }, (_, i) => addDays(weekStart(today), (i - 11) * 7)) : Array.from({ length: 12 }, (_, i) => { const d = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 12 + i, 1)); return d.toISOString().slice(0, 10) })
   const first = keys.findIndex((k) => by.has(period === 'week' ? k : k.slice(0, 7)))

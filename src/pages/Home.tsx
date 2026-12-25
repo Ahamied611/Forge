@@ -56,7 +56,7 @@ export function Home() {
               </Ring>
               <div className="grid min-w-0 flex-1 gap-3">
                 {([['Protein', 'protein_g'], ['Carbs', 'carbs_g'], ['Fat', 'fat_g']] as const).map(([label, k]) => (
-                  <div key={k}><div className="mb-1.5 flex justify-between gap-2 text-sm"><span className="text-soft">{label}</span><span className="num">{formatNumber(total[k], 0)}{goals && <span className="text-mute">/{formatNumber(goals[k], 0)}</span>} g</span></div><Bar value={total[k]} max={goals?.[k] ?? 0} tone={k === 'protein_g' ? 'accent' : 'mute'} /></div>))}
+                  <div key={k}><div className="mb-1.5 flex justify-between gap-2 text-sm"><span className="text-soft">{label}</span><span className="num whitespace-nowrap">{formatNumber(total[k], 0)}{goals ? <span className="text-mute">/{formatNumber(goals[k], 0)}<span className="max-[374px]:hidden"> g</span></span> : ' g'}</span></div><Bar value={total[k]} max={goals?.[k] ?? 0} tone={k === 'protein_g' ? 'accent' : 'mute'} /></div>))}
               </div>
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 text-sm text-soft">

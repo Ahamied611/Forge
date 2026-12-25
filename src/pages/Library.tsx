@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import * as repo from '../data/repo.ts'
@@ -5,7 +6,7 @@ import { MUSCLE_NAMES } from '../domain/coach.ts'
 import { MUSCLES, type Muscle } from '../domain/types.ts'
 import { CreateExercise } from '../ui/ExercisePicker.tsx'
 import { useLive } from '../ui/context.tsx'
-import { Button, cx, Empty, Sheet } from '../ui/kit.tsx'
+import { cx, Empty, IconButton, Sheet } from '../ui/kit.tsx'
 import { Page } from '../ui/Page.tsx'
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -15,7 +16,7 @@ export function Library() {
   const text = q.trim().toLowerCase()
   const list = all.filter((e) => !!e.archived_at === archived && (!muscle || e.muscle === muscle || e.secondary_muscles.includes(muscle)) && (!text || [e.name, ...e.aliases].some((n) => n.toLowerCase().includes(text))))
   return (
-    <Page title="Exercises" back action={<Button variant="quiet" onClick={() => setCreating(true)}>New exercise</Button>}>
+    <Page title="Exercises" back action={<IconButton label="New exercise" onClick={() => setCreating(true)}><Plus size={24} strokeWidth={2} /></IconButton>}>
       <input type="search" placeholder="Search by name" aria-label="Search by name" value={q} onChange={(e) => setQ(e.target.value)} className="h-12 w-full rounded-control border border-line bg-card px-3" />
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4">{MUSCLES.map((m) => <button key={m} type="button" aria-pressed={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)} className={cx('min-h-10 shrink-0 rounded-control px-3 text-sm', muscle === m ? 'bg-ink text-bg' : 'bg-raised text-soft')}>{cap(MUSCLE_NAMES[m])}</button>)}<button type="button" aria-pressed={archived} onClick={() => setArchived(!archived)} className={cx('min-h-10 shrink-0 rounded-control px-3 text-sm', archived ? 'bg-ink text-bg' : 'bg-raised text-soft')}>Archived</button></div>
       <p className="mt-4 text-sm text-mute"><span className="num">{list.length}</span> exercises</p>

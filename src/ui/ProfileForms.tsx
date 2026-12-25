@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import * as repo from '../data/repo.ts'
 import { localDate } from '../domain/dates.ts'
@@ -52,7 +53,7 @@ function Person({ saved: { person, weight, goal }, submit, onSaved }: { saved: {
       <Field label="First name" autoComplete="given-name" {...text('display_name')} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Year of birth" inputMode="numeric" error={born === undefined ? 'Use four digits' : undefined} {...text('birth_year')} />
-        <Select label="Sex (for the energy formula)" {...pick('sex')} options={[['', 'Not given'], ['male', 'Male'], ['female', 'Female']]} />
+        <Select label="Sex" {...pick('sex')} options={[['', 'Not given'], ['male', 'Male'], ['female', 'Female']]} />
         {lu === 'in' ? <div className="grid grid-cols-2 gap-2"><Field label="Height (ft)" inputMode="numeric" error={feet === undefined ? '3 to 7' : undefined} {...text('feet')} /><Field label="(in)" inputMode="decimal" error={inches === undefined ? '0 to 11' : undefined} {...text('inches')} /></div>
           : <Field label="Height (cm)" inputMode="decimal" error={cm === undefined ? '100 to 250' : undefined} {...text('cm')} />}
         <Field label={`Current weight (${wu})`} inputMode="decimal" error={now === undefined ? 'Check this weight' : undefined} {...text('weight')} />
@@ -61,12 +62,14 @@ function Person({ saved: { person, weight, goal }, submit, onSaved }: { saved: {
       </div>
       <Select label="Main goal" {...pick('objective')} options={[['', 'Not chosen'], ['fat_loss', 'Lose fat'], ['muscle_gain', 'Gain muscle'], ['recomposition', 'Recomposition'], ['maintenance', 'Maintain']]} />
       <Select label="Activity outside training" {...pick('activity_level')} options={[['', 'Not given'], ['sedentary', 'Mostly sitting'], ['light', 'Lightly active'], ['moderate', 'On my feet a lot'], ['active', 'Physical work']]} />
+      <details className="group rounded-card bg-raised/50 px-4"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between">More about you<ChevronDown size={18} strokeWidth={1.5} className="text-mute transition-transform group-open:rotate-180" /></summary><div className="grid gap-4 pb-4">
       <Select label="Training experience" {...pick('experience')} options={[['', 'Not given'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']]} />
       <Field label="Equipment you can use" hint="Separate with commas" {...text('available_equipment')} />
       <Field label="Exercises you do now" {...text('current_exercises')} />
       <Field label="Preferred routine" {...text('preferred_routine')} />
       <Field label="Injuries or limits" hint="Kept as a note for you. FORGE does not diagnose or treat injuries." {...text('limitations')} />
       <Field label="Food preferences" {...text('nutrition_preferences')} />
+      </div></details>
       <Button type="submit" variant="primary" disabled={bad}>{submit}</Button>
     </form>
   )
@@ -105,7 +108,7 @@ function Goals({ goals, estimate, date, submit, onSaved }: { goals?: Awaited<Ret
         <div className="rounded-control bg-raised p-3 text-sm text-soft">
           <p>Estimate: <span className="num text-ink">{formatNumber(estimate.kcal, 0)}</span> kcal a day, from about <span className="num">{formatNumber(estimate.tdee, 0)}</span> kcal used.</p>
           <ul className="mt-2 grid gap-1 text-mute">{estimate.assumptions.map((a) => <li key={a}>{a}</li>)}<li>For healthy adults. Not medical advice.</li></ul>
-          {!same && <Button variant="quiet" className="mt-2 -ml-3" onClick={() => setV({ ...v, kcal: s(estimate.kcal), protein_g: s(estimate.protein_g), carbs_g: s(estimate.carbs_g), fat_g: s(estimate.fat_g) })}>Use the estimate</Button>}
+          {!same && <Button className="mt-3 bg-line" onClick={() => setV({ ...v, kcal: s(estimate.kcal), protein_g: s(estimate.protein_g), carbs_g: s(estimate.carbs_g), fat_g: s(estimate.fat_g) })}>Use the estimate</Button>}
         </div>
       ) : <p className="rounded-control bg-raised p-3 text-sm text-soft">There is no estimate because year of birth, height or weight is missing. You can type your own targets.</p>}
       <div className="grid grid-cols-2 gap-3">{f('kcal', 'Energy (kcal)')}{f('protein_g', 'Protein target (g)')}{f('carbs_g', 'Carbs target (g)')}{f('fat_g', 'Fat target (g)')}{f('fiber_g', 'Fiber target (g)')}{f('water', `Water target (${oz ? 'fl oz' : 'ml'})`)}</div>
