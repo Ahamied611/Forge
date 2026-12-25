@@ -11,14 +11,14 @@ const VARIANTS = {
   danger: 'bg-raised text-red hover:brightness-110',
 }
 export function Button({ variant = 'secondary', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof VARIANTS }) {
-  return <button type="button" {...p} className={cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-center transition-[background-color,filter,color]', VARIANTS[variant], className)} />
+  return <button type="button" {...p} className={cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-center transition-[background-color,filter,color,transform] active:scale-[.97]', VARIANTS[variant], className)} />
 }
 export function IconButton({ label, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button type="button" aria-label={label} {...p} className={cx('grid size-11 shrink-0 place-items-center rounded-control text-soft transition-colors hover:bg-raised hover:text-ink', className)} />
+  return <button type="button" aria-label={label} {...p} className={cx('grid size-11 shrink-0 place-items-center rounded-control text-soft transition-[background-color,color,transform] hover:bg-raised hover:text-ink active:scale-90', className)} />
 }
 
 export const Card = ({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={cx('rounded-card bg-card p-4', className)}>
+  <section className={cx('enter rounded-card bg-card p-4', className)}>
     {title && <div className="-mt-1 mb-3 flex h-8 items-center justify-between gap-3"><h2 className="font-medium">{title}</h2>{action}</div>}
     {children}
   </section>
@@ -107,7 +107,7 @@ export function Ring({ value, max, children, size = 148, label }: { value: numbe
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role="img" aria-label={label}>
       <svg width={size} height={size} className="absolute -rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={w} className="stroke-raised" />
-        {part > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={w} strokeLinecap="round" strokeDasharray={`${part * c} ${c}`} className={cx('transition-[stroke-dasharray] duration-300', max && value > max * 1.05 ? 'stroke-amber' : 'stroke-accent')} />}
+        {part > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={w} strokeLinecap="round" strokeDasharray={`${part * c} ${c}`} className={cx('sweep transition-[stroke-dasharray] duration-500', max && value > max * 1.05 ? 'stroke-amber' : 'stroke-accent')} />}
       </svg>
       <div className="text-center">{children}</div>
     </div>
@@ -115,7 +115,7 @@ export function Ring({ value, max, children, size = 148, label }: { value: numbe
 }
 export function Bar({ value, max, tone = 'accent', label }: { value: number; max: number; tone?: 'accent' | 'blue' | 'amber' | 'mute'; label?: string }) {
   const color = { accent: 'bg-accent', blue: 'bg-blue', amber: 'bg-amber', mute: 'bg-mute' }[tone]
-  return <div role={label ? 'img' : undefined} aria-label={label} className="h-1.5 overflow-hidden rounded-full bg-raised"><div className={cx('h-full rounded-full transition-[width]', color)} style={{ width: `${max > 0 ? Math.min(100, (value / max) * 100) : 0}%` }} /></div>
+  return <div role={label ? 'img' : undefined} aria-label={label} className="h-1.5 overflow-hidden rounded-full bg-raised"><div className={cx('grow h-full rounded-full transition-[width] duration-300', color)} style={{ width: `${max > 0 ? Math.min(100, (value / max) * 100) : 0}%` }} /></div>
 }
 export const Stat = ({ label, value, unit, note }: { label: string; value: ReactNode; unit?: string; note?: ReactNode }) => (
   <div className="min-w-0"><div className="text-sm text-mute">{label}</div><div className="num mt-1 truncate text-xl">{value}{unit && <span className="ml-1 font-sans text-sm tracking-normal text-mute">{unit}</span>}</div>{note && <div className="mt-0.5 text-sm text-mute">{note}</div>}</div>

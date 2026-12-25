@@ -63,7 +63,7 @@ function SetRow({ set, n, prev, live, timed, onDone }: { set: SetRowData; n: num
         onChange={(e) => { const t = e.target.value; reps.setText(t); const v = whole(t); if (v !== null) save({ [timed ? 'duration_seconds' : 'reps']: v }) }} />
       <input aria-label={`Set ${n} reps in reserve`} aria-invalid={bad.rir} className={cx(input, 'bg-transparent !border-line')} inputMode="decimal" value={rir.text} {...rir.bind(() => save({ rir: null }))}
         onChange={(e) => { const t = e.target.value; rir.setText(t); const v = parseNumber(t, 20); if (v !== null) save({ rir: v }) }} />
-      {live && <button type="button" aria-label={done ? `Undo set ${n}` : `Complete set ${n}`} onClick={toggle} className={cx('grid size-11 place-items-center rounded-control transition-colors', done ? 'bg-accent text-on-accent' : 'bg-raised text-mute hover:text-ink')}><Check size={20} strokeWidth={2} /></button>}
+      {live && <button type="button" aria-label={done ? `Undo set ${n}` : `Complete set ${n}`} onClick={toggle} className={cx('grid size-11 place-items-center rounded-control transition-colors', done ? 'pop bg-accent text-on-accent' : 'bg-raised text-mute hover:text-ink')}><Check size={20} strokeWidth={2} /></button>}
       {menu && <SetMenu set={set} n={n} onClose={() => setMenu(false)} />}
     </li>
   )
@@ -137,7 +137,7 @@ export function ExerciseCard({ entry, live = false }: { entry: Entry; live?: boo
   const used = new Map<string, number>()
   const next = sets.find((s) => !s.completed_at) ?? sets.at(-1)
   return (
-    <section aria-label={entry.exercise_name} className="rounded-card bg-card p-3">
+    <section aria-label={entry.exercise_name} className="enter rounded-card bg-card p-3">
       <div className="flex items-center justify-between pl-1">
         <div className="min-w-0">
           {inRouter ? <Link to={`/exercises/${entry.exercise_id}`} className="flex min-h-10 items-center truncate text-[17px] font-medium">{entry.exercise_name}</Link> : <span className="text-[17px] font-medium">{entry.exercise_name}</span>}

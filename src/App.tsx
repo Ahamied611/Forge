@@ -119,7 +119,7 @@ function Shell() {
           )}
           <nav className="flex border-t border-line bg-panel px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+4px)] lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:border-t-0 lg:border-r lg:px-3 lg:pt-5 lg:pb-3">
             <span className="mb-4 px-3 text-lg font-semibold tracking-tight max-lg:hidden">Forge</span>
-            {TABS.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(item, isActive ? 'text-ink lg:bg-raised' : 'text-mute hover:text-ink')}>{({ isActive }) => <><Icon size={20} strokeWidth={1.5} className={isActive ? 'text-accent-ink' : ''} />{label}</>}</NavLink>)}
+            {TABS.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(item, isActive ? 'text-ink lg:bg-raised' : 'text-mute hover:text-ink')}>{({ isActive }) => <><Icon size={20} strokeWidth={1.5} className={isActive ? 'pop text-accent-ink' : ''} />{label}</>}</NavLink>)}
             <NavLink to="/settings" className={({ isActive }) => cx(item, 'mt-auto max-lg:hidden', isActive ? 'bg-raised text-ink' : 'text-mute hover:text-ink')}><Gear size={20} strokeWidth={1.5} />Settings</NavLink>
           </nav>
         </div>

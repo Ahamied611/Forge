@@ -6,6 +6,7 @@ for (const width of [320, 393, 430]) test(`no screen scrolls sideways and contro
   await open(page)
   await workout(page, [['135', '10'], ['135', '10'], ['135', '9']])
   const check = async (where: string) => {
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0) // sizes at rest, not mid-animation
     const r = await page.evaluate(() => ({
       over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       small: [...document.querySelectorAll('button, a[href], input, select')].flatMap((e) => {
@@ -53,4 +54,18 @@ test('a color scheme chosen in Settings applies at once and stays', async ({ pag
   await page.reload()
   await expect.poll(background).toBe('rgb(17, 16, 16)')
   await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#111010')
+})
+
+test('animations end by themselves, and are off for people who reduce motion', async ({ page }) => {
+  await open(page)
+  await workout(page, [['135', '10'], ['135', '9']])
+  const visit = async () => {
+    const seen: number[] = []
+    for (const name of ['Home', 'Train', 'Progress', 'Coach']) { await tab(page, name); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); seen.push(await page.evaluate(() => document.getAnimations().length)) }
+    return seen
+  }
+  expect(Math.max(...await visit())).toBeGreaterThan(0)
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length), { timeout: 2500 }).toBe(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await visit()).toEqual([0, 0, 0, 0])
 })

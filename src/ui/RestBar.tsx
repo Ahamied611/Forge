@@ -21,7 +21,7 @@ export function RestBar({ tight = false }: { tight?: boolean }) {
   if (!timer || left === 0) return null
   const by = cx('num min-h-11 rounded-control px-3 text-soft hover:bg-raised', tight && 'lg:hidden')
   return (
-    <div className="border-t border-line bg-panel px-3 pt-2 pb-1">
+    <div className="rise border-t border-line bg-panel px-3 pt-2 pb-1">
       <Bar value={left} max={timer.total} />
       <div className="flex items-center gap-1">
         <span role="timer" aria-label="Rest remaining" className="num flex-1 pl-1 text-2xl">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>

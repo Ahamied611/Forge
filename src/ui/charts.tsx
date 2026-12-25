@@ -24,7 +24,7 @@ function Tip({ active, payload, unit, digits = 1, name }: any) {
 export function TrendChart({ data, unit, label, trendName, digits }: { data: Point[]; unit: string; label: string; trendName?: string; digits?: number }) {
   const points = data.map((d) => ({ ...d, t: ms(d.date) }))
   return (
-    <div role="img" aria-label={`${label}, ${data.length} points. The values are listed below the chart.`} className="h-52 w-full">
+    <div role="img" aria-label={`${label}, ${data.length} points. The values are listed below the chart.`} className="draw h-52 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 22, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />
@@ -43,7 +43,7 @@ export function TrendChart({ data, unit, label, trendName, digits }: { data: Poi
 /** Totals per period. The latest period carries the accent. */
 export function BarsChart({ data, unit, label, digits = 0 }: { data: { date: string; value: number }[]; unit: string; label: string; digits?: number }) {
   return (
-    <div role="img" aria-label={`${label}. ${data.map((d) => `${formatDate(d.date)}: ${formatNumber(d.value, digits)} ${unit}`).join('. ')}`} className="h-44 w-full">
+    <div role="img" aria-label={`${label}. ${data.map((d) => `${formatDate(d.date)}: ${formatNumber(d.value, digits)} ${unit}`).join('. ')}`} className="lift h-44 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data.map((d, i) => ({ ...d, fill: i === data.length - 1 ? 'var(--color-accent-ink)' : 'var(--color-mute)' }))} margin={{ top: 8, right: 14, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />

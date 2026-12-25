@@ -48,7 +48,7 @@ export function WorkoutDetail() {
       <div className="grid gap-3 lg:grid-cols-[1fr_1.4fr] lg:items-start">
         <div className="grid gap-3">
           <Card><div className="grid grid-cols-3 gap-3"><Stat label="Time" value={minutes(w) ?? '-'} unit="min" /><Stat label="Sets" value={sets.length} /><Stat label={`Volume (${unit})`} value={formatNumber(displayWeight(mine.reduce((a, e) => a + sessionVolume(e.sets), 0), unit), 0)} /></div></Card>
-          {records.length > 0 && <Card title={records.length === 1 ? 'New record' : `${records.length} new records`}><ul className="grid gap-3">{records.map((r) => <li key={r.kind + r.exerciseId + r.weightKg} className="flex items-baseline justify-between gap-3"><span className="min-w-0"><span className="block">{recordTitle(r)}</span><span className="text-sm text-mute">{r.exerciseName}</span></span><span className="num shrink-0">{recordText(r, unit)}</span></li>)}</ul></Card>}
+          {records.length > 0 && <Card title={records.length === 1 ? 'New record' : `${records.length} new records`}><ul className="grid gap-3">{records.map((r) => <li key={r.kind + r.exerciseId + r.weightKg} className="enter flex items-baseline justify-between gap-3"><span className="min-w-0"><span className="block">{recordTitle(r)}</span><span className="text-sm text-mute">{r.exerciseName}</span></span><span className="num shrink-0">{recordText(r, unit)}</span></li>)}</ul></Card>}
           {finished && <Button variant="primary" onClick={() => go('/train', { replace: true })}>Done</Button>}
           {w.notes && <Card title="Notes"><p className="whitespace-pre-wrap text-soft">{w.notes}</p></Card>}
         </div>

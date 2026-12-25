@@ -58,7 +58,7 @@ export function Train() {
       <div className="grid gap-7">{[...months].map(([month, list]) => {
         const title = formatDate(`${month}-01`, { month: 'long', year: 'numeric' }), total = data.done.filter((w) => w.local_date.startsWith(month)).length
         return (
-          <section key={month} aria-label={title}>
+          <section key={month} aria-label={title} className="enter">
             <div className="mb-2 flex items-baseline justify-between px-4 text-soft"><h2 className="font-medium">{title}</h2><span>{total} {total === 1 ? 'workout' : 'workouts'}</span></div>
             <ul className="rounded-card bg-card px-4">{list.map((w) => (
               <li key={w.id} className="border-t border-line first:border-0"><Link to={`/workouts/${w.id}`} className="flex gap-4 py-4">
@@ -80,7 +80,7 @@ export function Routines() {
     <TrainPage>{data && <div className="mt-5 max-w-2xl">
       {data.groups.length === 0 && <Card><Empty>A routine holds your exercises, sets, rep ranges and rest times, ready to start.</Empty></Card>}
       <div className="grid gap-7">{data.groups.map((g) => (
-        <section key={g.name} aria-label={g.name}>
+        <section key={g.name} aria-label={g.name} className="enter">
           <h2 className="mb-2 px-4 font-medium text-soft">{g.name}</h2>
           <ul className="rounded-card bg-card px-4">{g.list.map((t) => (
             <li key={t.id} className="flex items-start gap-3 border-t border-line py-4 first:border-0">
@@ -96,7 +96,7 @@ export function Routines() {
 function Calendar({ today, dates }: { today: string; dates: Set<string> }) {
   const from = addDays(weekStart(today), -28)
   return (
-    <ol className="grid grid-cols-7 gap-1 text-center">{Array.from({ length: 35 }, (_, i) => addDays(from, i)).map((d) => (
-      <li key={d} aria-label={`${formatDate(d)}${dates.has(d) ? ', trained' : ''}`} className={cx('num grid h-9 place-items-center rounded-[6px] text-sm', dates.has(d) ? 'bg-accent text-on-accent' : d === today ? 'bg-raised text-ink' : d > today ? 'text-mute/50' : 'text-mute')}>{Number(d.slice(8))}</li>))}</ol>
+    <ol className="grid grid-cols-7 gap-1 text-center">{Array.from({ length: 35 }, (_, i) => addDays(from, i)).map((d, i) => (
+      <li key={d} style={{ animationDelay: `${i * 12}ms` }} aria-label={`${formatDate(d)}${dates.has(d) ? ', trained' : ''}`} className={cx('num grid h-9 place-items-center rounded-[6px] text-sm', dates.has(d) ? 'pop bg-accent text-on-accent' : d === today ? 'bg-raised text-ink' : d > today ? 'text-mute/50' : 'text-mute')}>{Number(d.slice(8))}</li>))}</ol>
   )
 }

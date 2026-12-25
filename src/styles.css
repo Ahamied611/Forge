@@ -21,6 +21,7 @@
   --color-red: #e0685f;
   --font-sans: "Geist Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
   --radius-control: 10px;
   --radius-card: 16px;
 }
@@ -55,12 +56,29 @@
   input, select, textarea { font-size: 16px; }
   input::placeholder, textarea::placeholder { color: var(--color-mute); opacity: 1; }
   dialog { color: inherit; }
-  dialog::backdrop { background: rgb(0 0 0 / .6); }
+  dialog::backdrop { background: rgb(0 0 0 / .6); animation: dim .25s; }
   ::-webkit-scrollbar { width: 0; height: 0; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 }
 @utility num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 @utility pt-safe { padding-top: env(safe-area-inset-top); }
 @utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@keyframes dim { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
-@utility rise { animation: rise .2s cubic-bezier(.2, .8, .2, 1); }
+@utility rise { animation: rise .25s var(--ease-out); }
+/* Motion runs once, when something appears or changes. Nothing loops. */
+@utility enter {
+  animation: enter .35s var(--ease-out) backwards;
+  &:nth-child(2) { animation-delay: 50ms; } &:nth-child(3) { animation-delay: 100ms; } &:nth-child(4) { animation-delay: 150ms; } &:nth-child(n + 5) { animation-delay: 200ms; }
+}
+@keyframes enter { from { transform: translateY(12px); opacity: 0; } }
+@utility pop { animation: pop .3s var(--ease-out) backwards; }
+@keyframes pop { from { transform: scale(.7); opacity: .3; } 60% { transform: scale(1.08); opacity: 1; } }
+@utility sweep { animation: sweep .8s var(--ease-out); }
+@keyframes sweep { from { stroke-dasharray: 0 1000; } }
+@utility grow { transform-origin: left; animation: grow .7s var(--ease-out); }
+@keyframes grow { from { transform: scaleX(0); } }
+@utility draw { animation: draw .9s var(--ease-out); }
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@utility lift { animation: lift .6s var(--ease-out); }
+@keyframes lift { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
