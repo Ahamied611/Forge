@@ -64,7 +64,7 @@ export function Home() {
               <span className="flex items-center gap-1.5"><Droplet size={16} strokeWidth={1.5} /><span className="num">{formatNumber(water(ml), 0)}{goals ? `/${formatNumber(water(goals.water_ml), 0)}` : ''}</span> {oz ? 'fl oz' : 'ml'}</span>
             </div>
           </Card>
-          <Card title={trained ? 'Next workout' : 'Today'}>
+          <Card title={!trained && next?.weekday === new Date().getDay() ? 'Today' : 'Next workout'}>
             {next ? <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="truncate text-lg">{next.name}</p><p className="text-sm text-mute">{trained ? 'You already trained today' : lastByRoutine(next.id) ? `Last done ${formatDate(lastByRoutine(next.id).slice(0, 10))}` : 'Not done yet'}</p></div><Button variant={trained ? 'secondary' : 'primary'} onClick={() => start({ templateId: next.id })}>Start</Button></div>
               : <Empty action={<Button onClick={() => go('/train')}>Open Train</Button>}>No routine yet. Build one, or start an empty workout and save it afterwards.</Empty>}
           </Card>

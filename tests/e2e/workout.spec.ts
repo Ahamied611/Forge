@@ -56,12 +56,12 @@ test('switching units converts the display and keeps the record', async ({ page 
   await page.getByRole('radio', { name: 'kg' }).click()
   await tab(page, 'Progress')
   await page.getByRole('link', { name: /Bench Press/ }).first().click()
-  await expect(page.getByText('61.23 kg x 10, 10, 10')).toBeVisible()
+  await expect(page.getByRole('link', { name: '61.23 kg x 10, 10, 10' })).toBeVisible()
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('radio', { name: 'lb', exact: true }).click()
   await tab(page, 'Progress')
   await page.getByRole('link', { name: /Bench Press/ }).first().click()
-  await expect(page.getByText('135 lb x 10, 10, 10')).toBeVisible()
+  await expect(page.getByRole('link', { name: '135 lb x 10, 10, 10' })).toBeVisible()
 })
 
 test('build a routine, start it, and correct a past workout', async ({ page }) => {
