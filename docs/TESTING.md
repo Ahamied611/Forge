@@ -4,10 +4,10 @@ Prototype, 25 December 2026. Tests were written first, seen failing, then made t
 
 | Suite | Tests | Passed | Failed |
 |---|---|---|---|
-| Calculations, storage, services, components | 194 | 194 | 0 |
-| Database, security and sync on a real local Postgres | 51 | 51 | 0 |
-| Complete journeys in Chromium (iPhone size and desktop) | 30 | 30 | 0 |
-| **Total** | **275** | **275** | **0** |
+| Calculations, storage, services, components | 218 | 218 | 0 |
+| Database, security and sync on a real local Postgres | 52 | 52 | 0 |
+| Complete journeys in Chromium (iPhone size and desktop) | 32 | 32 | 0 |
+| **Total** | **302** | **302** | **0** |
 
 The database suite includes all 15 acceptance checks from the specification: `tests/integration/acceptance.test.ts`.
 
@@ -19,6 +19,8 @@ The database suite includes all 15 acceptance checks from the specification: `te
 | 135 lb came back as 61.24 kg instead of 61.23 kg | Weights are stored to six decimals |
 | An accepted recommendation did not show until reload | Live queries now track every table they read |
 | Starting a workout could return to the Train page | The workout screen reads its own state |
+| Correcting a drink measured per serving turned its milliliters into grams | The form keeps the unit, with a regression test |
+| The page behind an open sheet could scroll | The page is locked while a sheet is open, with a regression test |
 | Long exercise names widened the page on phones | Fixed, with a regression test |
 
 ## Tests that were changed
@@ -26,6 +28,7 @@ The database suite includes all 15 acceptance checks from the specification: `te
 - **Unit storage test:** it pinned four decimals, which was the cause of the 61.24 kg fault. It now requires six.
 - **Set, search and unit-switch journeys:** selectors became more specific because two elements carried the same text. What they check is unchanged.
 - **Train journeys:** Train is now a workout log with routines on their own tab, so the shared step that opens the routine editor goes through that tab first. What they check is unchanged.
+- **Barcode journey:** it looked for the words "Open Food Facts" as the mark on a found product. That mark now reads "Not verified" with the source below it, as requested, and the test checks both.
 - **Control size check:** it now waits for animations to finish, because it measured links while they were still sliding in. The minimum size is unchanged.
 
 ## Checked by hand
@@ -48,6 +51,8 @@ The database suite includes all 15 acceptance checks from the specification: `te
 - Apple Health, and calories from steps, need the iOS app. Web apps cannot read Apple Health.
 - Food search uses search.openfoodfacts.org, because the main Open Food Facts site forbids searching while typing. The iOS app asks it through iOS, since the service only answers known web addresses.
 - Playwright runs Chromium. Safari can lay out differently: it showed food search almost closed, which only the iPhone simulator caught.
+- "Verified" means official USDA values (FoodData Central, bundled with the app by `scripts/usda-foods.py`). Open Food Facts products always say "Not verified".
+- Reading a nutrition label from a photo needs the iOS app: Apple's text recognition does it on the phone. It fills in the form and never saves by itself. Misread numbers are possible, so the form asks for a comparison with the label.
 - Repeated screens are not virtualised. Speed was checked with 13 weeks of records, not years.
 
 ## iPhone checklist, once there is a live address

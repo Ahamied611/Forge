@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>FORGE uses the camera to scan food barcodes and to take progress photos you choose to add.</string>
+	<string>FORGE uses the camera to scan food barcodes, to read nutrition labels, and to take progress photos you choose to add.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>FORGE shows your steps, sleep and resting heart rate, and adds your weigh-ins to your progress. It never changes your Health data.</string>
 	<key>UIApplicationSceneManifest</key>
