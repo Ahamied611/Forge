@@ -39,7 +39,7 @@ The database suite includes all 15 acceptance checks from the specification: `te
 
 - **A real iPhone.** Safari, Home Screen install, camera, rest-timer sound and notifications have not been tried on a device.
 - **A real AI answer** through the `coach` function. There is no key yet. It also has not run inside Supabase's own runtime.
-- **Production.** Nothing is deployed.
+- **Production accounts and sync.** The live app (https://forge-six-umber-72.vercel.app) runs on the device only. On 25 December 2026 it loaded, logged a workout and reopened offline with no errors, in Chromium at iPhone size.
 - **Progress photo upload from the screen** to cloud storage. The storage privacy rule itself is tested.
 
 ## Known limitations
