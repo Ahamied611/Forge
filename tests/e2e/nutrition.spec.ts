@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test'
+import { customFood, open, tab } from './helpers.ts'
+
+test('search, log a serving, see totals change, and keep them after a refresh', async ({ page }) => {
+  await open(page)
+  await customFood(page, 'Rolled oats', '380')
+  await page.getByLabel('Amount').fill('50')
+  await expect(page.getByTestId('preview-kcal')).toHaveText('190')
+  await page.getByRole('button', { name: 'Add to diary' }).click()
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('190')
+
+  await page.getByRole('button', { name: 'Add to Lunch' }).click()
+  await page.getByPlaceholder('Search foods').fill('oats')
+  await page.getByRole('button', { name: /Rolled oats/ }).click()
+  await page.getByLabel('Amount').fill('100')
+  await page.getByRole('button', { name: 'Add to diary' }).click()
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('570')
+  await expect(page.getByTestId('protein-eaten')).toHaveText('20')
+
+  await page.reload()
+  await tab(page, 'Nutrition')
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('570')
+  await tab(page, 'Home')
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('570')
+})
+
+test('edit and delete an entry, and look back at another day', async ({ page }) => {
+  await open(page)
+  await customFood(page, 'Rolled oats', '380')
+  await page.getByLabel('Amount').fill('100')
+  await page.getByRole('button', { name: 'Add to diary' }).click()
+  await page.getByRole('button', { name: /Rolled oats/ }).click()
+  await page.getByLabel('Amount').fill('200')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('760')
+  await page.getByRole('button', { name: 'Previous day' }).click()
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('0')
+  await page.getByRole('button', { name: 'Next day' }).click()
+  await page.getByRole('button', { name: /Rolled oats/ }).click()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('0')
+})
+
+test('an invalid amount cannot be logged', async ({ page }) => {
+  await open(page)
+  await customFood(page, 'Rolled oats', '380')
+  for (const bad of ['0', '-5', 'abc', '']) {
+    await page.getByLabel('Amount').fill(bad)
+    await expect(page.getByRole('button', { name: 'Add to diary' })).toBeDisabled()
+  }
+})
+
+test('a typed barcode finds a product, and an unknown one offers manual entry', async ({ page }) => {
+  await page.route('https://world.openfoodfacts.org/**', (r) => r.request().url().includes('3017620422003')
+    ? r.fulfill({ json: { code: '3017620422003', status: 1, product: { product_name: 'Test spread', brands: 'Stub', serving_size: '15 g', serving_quantity: 15, serving_quantity_unit: 'g', nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3 } } } })
+    : r.fulfill({ status: 404, json: { status: 0 } }))
+  await open(page)
+  await tab(page, 'Nutrition')
+  await page.getByRole('button', { name: 'Scan barcode' }).click()
+  await page.getByLabel('Barcode number').fill('3017620422003')
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await expect(page.getByRole('heading', { name: 'Test spread' })).toBeVisible()
+  await expect(page.getByText('Open Food Facts', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Not stated: .*Carbs/)).toBeVisible()
+  await page.getByRole('button', { name: 'Add to diary' }).click()
+  await expect(page.getByTestId('kcal-eaten')).toHaveText('81')
+
+  await page.getByRole('button', { name: 'Scan barcode' }).click()
+  await page.getByLabel('Barcode number').fill('96385074')
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await expect(page.getByText(/is not in Open Food Facts/)).toBeVisible()
+  await page.getByRole('button', { name: 'Enter it yourself' }).click()
+  await expect(page.getByLabel('Barcode', { exact: true })).toHaveValue('96385074')
+})
+
+test('water adds up', async ({ page }) => {
+  await open(page)
+  await tab(page, 'Nutrition')
+  await page.getByRole('button', { name: /^Add 8 fl oz/ }).click()
+  await page.getByRole('button', { name: /^Add 16 fl oz/ }).click()
+  await expect(page.getByTestId('water')).toHaveText('24')
+})
