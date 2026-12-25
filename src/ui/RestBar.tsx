@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { remaining } from '../domain/timer.ts'
 import { chime, notifyRestOver } from '../services/device.ts'
 import { useForge } from './context.tsx'
-import { Bar, IconButton } from './kit.tsx'
+import { Bar, cx, IconButton } from './kit.tsx'
 
-export function RestBar() {
+export function RestBar({ tight = false }: { tight?: boolean }) {
   const { timer, prefs, pauseRest, resumeRest, adjustRest, skipRest } = useForge()
   const [, tick] = useState(0)
   const rang = useRef(false)
@@ -19,7 +19,7 @@ export function RestBar() {
     skipRest()
   }, [timer, left, prefs, skipRest])
   if (!timer || left === 0) return null
-  const by = 'num min-h-11 rounded-control px-3 text-soft hover:bg-raised'
+  const by = cx('num min-h-11 rounded-control px-3 text-soft hover:bg-raised', tight && 'lg:hidden')
   return (
     <div className="border-t border-line bg-panel px-3 pt-2 pb-1">
       <Bar value={left} max={timer.total} />

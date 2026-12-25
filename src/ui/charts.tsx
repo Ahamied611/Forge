@@ -26,7 +26,7 @@ export function TrendChart({ data, unit, label, trendName, digits }: { data: Poi
   return (
     <div role="img" aria-label={`${label}, ${data.length} points. The values are listed below the chart.`} className="h-52 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <LineChart data={points} margin={{ top: 8, right: 22, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />
           <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(t) => formatDate(iso(t))} minTickGap={44} {...axis} />
           <YAxis width={44} domain={['auto', 'auto']} tickFormatter={compact} {...axis} />
@@ -45,7 +45,7 @@ export function BarsChart({ data, unit, label, digits = 0 }: { data: { date: str
   return (
     <div role="img" aria-label={`${label}. ${data.map((d) => `${formatDate(d.date)}: ${formatNumber(d.value, digits)} ${unit}`).join('. ')}`} className="h-44 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data.map((d, i) => ({ ...d, fill: i === data.length - 1 ? 'var(--color-accent-ink)' : 'var(--color-mute)' }))} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+        <BarChart data={data.map((d, i) => ({ ...d, fill: i === data.length - 1 ? 'var(--color-accent-ink)' : 'var(--color-mute)' }))} margin={{ top: 8, right: 14, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />
           <XAxis dataKey="date" tickFormatter={(d) => formatDate(d)} minTickGap={28} {...axis} />
           <YAxis width={44} tickFormatter={compact} {...axis} />

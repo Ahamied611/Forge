@@ -13,9 +13,9 @@ function random(seed: number) { return () => { seed = (seed * 1664525 + 10139042
 // [exercise, first weight in lb, step, sessions per step, sets, reps from, reps to, rest]
 type Plan = [slug: string, start: number, step: number, every: number, sets: number, min: number, max: number, rest: number]
 const ROUTINES: { name: string; weekday: number; plan: Plan[] }[] = [
-  { name: 'Push', weekday: 1, plan: [['bench-press', 145, 5, 2, 4, 6, 8, 180], ['overhead-press', 85, 5, 4, 3, 6, 8, 150], ['incline-dumbbell-press', 45, 5, 4, 3, 8, 12, 120], ['lateral-raise', 15, 2.5, 6, 3, 12, 15, 60], ['triceps-pushdown', 45, 5, 4, 3, 10, 12, 90]] },
-  { name: 'Pull', weekday: 3, plan: [['deadlift', 225, 10, 2, 3, 4, 6, 240], ['lat-pulldown', 120, 5, 3, 3, 8, 12, 120], ['barbell-row', 115, 5, 3, 3, 6, 10, 150], ['face-pull', 35, 5, 6, 3, 12, 15, 60], ['dumbbell-curl', 25, 5, 8, 3, 8, 12, 90]] },
-  { name: 'Legs', weekday: 5, plan: [['squat', 185, 5, 1, 4, 5, 8, 210], ['romanian-deadlift', 155, 10, 3, 3, 8, 10, 150], ['leg-press', 270, 20, 3, 3, 8, 12, 150], ['leg-curl', 80, 5, 4, 3, 10, 12, 90], ['standing-calf-raise', 120, 10, 4, 4, 10, 15, 60]] },
+  { name: 'Push', weekday: 1, plan: [['bench-press', 145, 5, 4, 4, 6, 8, 180], ['overhead-press', 85, 5, 8, 3, 6, 8, 150], ['incline-dumbbell-press', 45, 5, 8, 3, 8, 12, 120], ['lateral-raise', 15, 2.5, 12, 3, 12, 15, 60], ['triceps-pushdown', 45, 5, 8, 3, 10, 12, 90]] },
+  { name: 'Pull', weekday: 3, plan: [['deadlift', 225, 10, 4, 3, 4, 6, 240], ['lat-pulldown', 120, 5, 6, 3, 8, 12, 120], ['barbell-row', 115, 5, 6, 3, 6, 10, 150], ['face-pull', 35, 5, 12, 3, 12, 15, 60], ['dumbbell-curl', 25, 5, 16, 3, 8, 12, 90]] },
+  { name: 'Legs', weekday: 5, plan: [['squat', 185, 5, 2, 4, 5, 8, 210], ['romanian-deadlift', 155, 10, 6, 3, 8, 10, 150], ['leg-press', 270, 20, 6, 3, 8, 12, 150], ['leg-curl', 80, 5, 8, 3, 10, 12, 90], ['standing-calf-raise', 120, 10, 8, 4, 10, 15, 60]] },
 ]
 // Rounded, typical values typed in for the sample. Not taken from any product.
 const FOODS: [key: string, name: string, kcal: number, protein: number, carbs: number, fat: number, sat: number, fiber: number, serving: number, called: string][] = [

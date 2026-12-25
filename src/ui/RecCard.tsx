@@ -12,7 +12,7 @@ const ACTIONS = { increase: 'Add weight', add_reps: 'Add reps', maintain: 'Keep 
 const CONFIDENCE = { high: 'High confidence', moderate: 'Moderate confidence', low: 'Low confidence', insufficient: 'Not enough data yet' }
 const OUTCOME = { met: 'You met this target.', partly_met: 'You met part of this target.', not_met: 'The target was not met.', not_comparable: 'The next session was too different to compare.' }
 
-export function RecCard({ rec: r }: { rec: Row<'recommendations'> }) {
+export function RecCard({ rec: r, compact }: { rec: Row<'recommendations'>; compact?: boolean }) {
   const { db, prefs: { weight_unit: unit }, attempt } = useForge()
   const [rejecting, setRejecting] = useState(false)
   const [why, setWhy] = useState('')
@@ -22,8 +22,8 @@ export function RecCard({ rec: r }: { rec: Row<'recommendations'> }) {
     <article aria-label={r.exercise_name} className="rounded-card bg-card p-4">
       <div className="flex items-start justify-between gap-3"><Link to={`/exercises/${r.exercise_id}`} className="-my-1.5 flex min-h-10 items-center font-medium">{r.exercise_name}</Link><Tag tone={r.confidence === 'high' ? 'accent' : r.confidence === 'moderate' ? 'mute' : 'amber'}>{CONFIDENCE[r.confidence]}</Tag></div>
       <div className="mt-2 grid grid-cols-[88px_1fr] items-baseline gap-x-3 gap-y-1.5">
-        <span className="text-sm text-mute">{formatDate(r.previous_performance.date)}</span><span className="num text-soft">{describeSets(before, unit)}</span>
-        <span className="text-sm text-mute">Next time</span><span className="num text-lg">{r.target_weight_kg === null ? 'Body weight' : formatWeight(r.target_weight_kg, unit)}, {r.target_reps.join(' / ')} reps</span>
+        {!compact && <><span className="text-sm text-mute">{formatDate(r.previous_performance.date)}</span><span className="num text-soft">{describeSets(before, unit)}</span></>}
+        <span className="text-sm text-mute">Next time</span><span className="num text-lg">{r.target_weight_kg === null ? 'Body weight' : formatWeight(r.target_weight_kg, unit)} x {r.target_reps.join(', ')}</span>
       </div>
       <p className="mt-3 text-soft"><span className="text-ink">{ACTIONS[r.action]}.</span> {r.explanation}</p>
       {r.observations.length > 0 && <ul className="mt-2 grid gap-1 text-sm text-mute">{r.observations.map((o) => <li key={o}>{o}</li>)}</ul>}

@@ -7,6 +7,7 @@ import { round } from '../domain/units.ts'
 import type { ForgeDB } from './db.ts'
 import { LIBRARY, LIBRARY_NS } from './library.ts'
 import type { Draft, Meal, Row } from './schema.ts'
+import { typed } from './typed.ts'
 import { atomically, now, patch, remove, save, write, type DraftChange } from './write.ts'
 
 export { now as stamp, patch, remove, save, write }
@@ -124,7 +125,7 @@ export function duplicateSet(db: ForgeDB, setId: string) {
     return addSet(db, s.workout_exercise_id, s)
   })
 }
-export const updateSet = (db: ForgeDB, id: string, p: Draft<'workout_sets'>) => patch(db, 'workout_sets', id, p)
+export const updateSet = (db: ForgeDB, id: string, p: Draft<'workout_sets'>) => typed(db, id, p)
 export const deleteSet = (db: ForgeDB, id: string) => remove(db, 'workout_sets', id)
 
 export function moveExercise(db: ForgeDB, id: string, by: -1 | 1) {

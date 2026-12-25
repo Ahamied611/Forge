@@ -69,7 +69,7 @@ export function Exercise() {
               {!all && list.length > 20 && <Button variant="quiet" className="mt-3 w-full" onClick={() => setAll(true)}>Show all {list.length} sessions</Button>}</Card>
           </div>
           <div className="grid gap-3">
-            {rec && <RecCard rec={rec} />}
+            {rec && <RecCard rec={rec} compact />}
             {!timed && <Card title="Personal records">{main.length ? <ul className="grid gap-3">{main.map((r) => <li key={r.kind} className="flex items-baseline justify-between gap-3"><span><span className="block">{recordTitle(r)}</span><span className="text-sm text-mute">{formatDate(r.date, { month: 'short', day: 'numeric', year: 'numeric' })}</span></span><span className="num">{recordText(r, unit)}</span></li>)}</ul> : <Empty>No weighted records yet.</Empty>}
               {reps.length > 0 && <><h3 className="mt-5 mb-2 text-sm text-mute">Most reps by weight</h3><dl className="grid grid-cols-2 gap-x-6 gap-y-2">{reps.map((r) => <div key={r.weightKg} className="num flex justify-between"><dt className="text-soft">{displayWeight(r.weightKg, unit)}</dt><dd>{r.reps}</dd></div>)}</dl></>}</Card>}
           </div>

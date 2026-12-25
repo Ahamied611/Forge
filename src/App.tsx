@@ -109,10 +109,10 @@ function Shell() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></Guard>
       {!logging && (
-        <div className="fixed inset-x-0 bottom-0 z-20 lg:inset-y-0 lg:right-auto lg:flex lg:w-56 lg:flex-col-reverse">
+        <div className="fixed inset-x-0 bottom-0 z-20 lg:top-(--bar,0px) lg:right-auto lg:flex lg:w-56 lg:flex-col-reverse">
           {active && (
             <div className="mx-3 mb-2 overflow-hidden rounded-control border border-line bg-raised">
-              {timer && <RestBar />}
+              {timer && <RestBar tight />}
               <Link to="/workout" className="flex min-h-12 items-center gap-3 px-4"><span className="size-2 rounded-full bg-accent" /><span className="min-w-0 flex-1 truncate">Workout in progress<span className="text-mute lg:hidden">, {active.name}</span></span><span className="text-sm text-soft">Resume</span></Link>
             </div>
           )}
