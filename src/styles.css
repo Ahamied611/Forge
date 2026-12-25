@@ -57,6 +57,10 @@
   input::placeholder, textarea::placeholder { color: var(--color-mute); opacity: 1; }
   dialog { color: inherit; overscroll-behavior: contain; }
   dialog * { overscroll-behavior: contain; } /* reaching the end of a list must not start moving the page */
+  /* With the keyboard up, iOS still pans a locked page. Only the lists inside a sheet may move. */
+  dialog { touch-action: none; }
+  dialog .overflow-y-auto { touch-action: pan-y pinch-zoom; }
+  dialog .overflow-x-auto { touch-action: pan-x pan-y pinch-zoom; }
   html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; }
   dialog::backdrop { background: rgb(0 0 0 / .6); animation: dim .25s; }
   ::-webkit-scrollbar { width: 0; height: 0; }
