@@ -91,6 +91,5 @@ test('Train opens on a log of finished workouts, grouped by month, with sets per
   const section = page.getByRole('region', { name: month })
   await expect(section.getByText('1 workout', { exact: true })).toBeVisible()
   await expect(section.getByRole('link', { name: /Workout/ })).toContainText('2x Bench Press')
-  await page.getByRole('button', { name: 'Calendar' }).click()
-  await expect(page.getByRole('dialog').getByRole('listitem', { name: /trained/ })).toHaveCount(1)
+  await expect(page.getByRole('listitem', { name: /trained/ })).toHaveCount(1)
 })

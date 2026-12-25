@@ -7,10 +7,7 @@ export async function open(page: Page) {
 }
 export const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click()
 
-export async function startEmpty(page: Page) {
-  await page.getByRole('button', { name: 'Start a workout' }).click()
-  await page.getByRole('button', { name: 'Empty workout' }).click()
-}
+export const startEmpty = (page: Page) => page.getByRole('button', { name: 'Start empty workout' }).click()
 export async function newRoutine(page: Page) {
   await tab(page, 'Train')
   await page.getByRole('link', { name: 'Routines' }).click()

@@ -1,11 +1,11 @@
-import { CalendarDays, ChevronRight, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import * as repo from '../data/repo.ts'
 import type { ForgeDB } from '../data/db.ts'
 import { addDays, formatDate, localDate, weekStart } from '../domain/dates.ts'
 import { useLive } from '../ui/context.tsx'
-import { Button, Card, cx, Empty, IconButton, Sheet } from '../ui/kit.tsx'
+import { Button, Card, cx, Empty, IconButton } from '../ui/kit.tsx'
 import { Page } from '../ui/Page.tsx'
 import { useStart } from '../ui/useStart.ts'
 
@@ -26,21 +26,12 @@ async function routines(d: ForgeDB) {
 
 function TrainPage({ children }: { children: ReactNode }) {
   const go = useNavigate(), start = useStart()
-  const [open, setOpen] = useState<'start' | 'calendar' | null>(null)
-  const data = useLive(async (d) => ({ groups: await routines(d), active: await repo.activeWorkout(d), dates: new Set((await repo.completedWorkouts(d)).map((w) => w.local_date)) }))
+  const active = useLive(async (d) => (await repo.activeWorkout(d)) ?? null)
   const tab = ({ isActive }: { isActive: boolean }) => cx('grid min-h-10 flex-1 place-items-center rounded-[6px] px-2 text-sm transition-colors', isActive ? 'bg-raised text-ink' : 'text-mute hover:text-ink')
   return (
-    <Page title="Train" action={<>
-      <IconButton label="Calendar" onClick={() => setOpen('calendar')}><CalendarDays size={20} strokeWidth={1.5} /></IconButton>
-      <IconButton label="Start a workout" onClick={() => (data?.active ? go('/workout') : setOpen('start'))}><Plus size={24} strokeWidth={2} /></IconButton></>}>
-      <div className="max-w-2xl">
-        <nav aria-label="Train" className="mb-5 flex rounded-control bg-panel p-1"><NavLink to="/train" end className={tab}>Log</NavLink><NavLink to="/train/routines" className={tab}>Routines</NavLink></nav>
-        {children}
-      </div>
-      {open === 'calendar' && data && <Sheet title="Last 5 weeks" onClose={() => setOpen(null)}><Calendar today={localDate()} dates={data.dates} /></Sheet>}
-      {open === 'start' && data && <Sheet title="Start a workout" onClose={() => setOpen(null)}>
-        <ul>{data.groups.flatMap((g) => g.list).map((t) => <li key={t.id} className="border-b border-line"><button type="button" className="flex min-h-14 w-full items-center gap-3 text-left" onClick={() => start({ templateId: t.id })}><span className="min-w-0 flex-1 truncate text-lg">{t.name}</span><ChevronRight size={18} strokeWidth={1.5} className="text-mute" /></button></li>)}</ul>
-        <Button className="mt-4 w-full" onClick={() => start({ name: 'Workout' })}>Empty workout</Button></Sheet>}
+    <Page title="Train" action={<IconButton label={active ? 'Resume workout' : 'Start empty workout'} onClick={() => (active ? go('/workout') : start({ name: 'Workout' }))}><Plus size={24} strokeWidth={2} /></IconButton>}>
+      <nav aria-label="Train" className="mb-3 flex rounded-control bg-panel p-1 lg:max-w-sm"><NavLink to="/train" end className={tab}>Log</NavLink><NavLink to="/train/routines" className={tab}>Routines</NavLink></nav>
+      {children}
     </Page>
   )
 }
@@ -60,7 +51,9 @@ export function Train() {
   const months = new Map<string, NonNullable<typeof data>['done']>()
   for (const w of data?.done.slice(0, count) ?? []) months.set(w.local_date.slice(0, 7), [...(months.get(w.local_date.slice(0, 7)) ?? []), w])
   return (
-    <TrainPage>{data && <>
+    <TrainPage>{data && <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+      <Card title="Last 5 weeks" className="lg:order-1"><Calendar today={localDate()} dates={new Set(data.done.map((w) => w.local_date))} /></Card>
+      <div>
       {data.done.length === 0 && <Card><Empty>Your finished workouts are listed here, newest first. Tap the plus to start one.</Empty></Card>}
       <div className="grid gap-7">{[...months].map(([month, list]) => {
         const title = formatDate(`${month}-01`, { month: 'long', year: 'numeric' }), total = data.done.filter((w) => w.local_date.startsWith(month)).length
@@ -75,7 +68,8 @@ export function Train() {
           </section>)
       })}</div>
       {data.done.length > count && <Button className="mt-5 w-full" onClick={() => setCount(count + PAGE)}>Show older workouts</Button>}
-    </>}</TrainPage>
+      </div>
+    </div>}</TrainPage>
   )
 }
 
@@ -83,7 +77,7 @@ export function Routines() {
   const go = useNavigate(), start = useStart()
   const data = useLive(async (d) => ({ groups: await routines(d), active: await repo.activeWorkout(d) }))
   return (
-    <TrainPage>{data && <>
+    <TrainPage>{data && <div className="mt-5 max-w-2xl">
       {data.groups.length === 0 && <Card><Empty>A routine holds your exercises, sets, rep ranges and rest times, ready to start.</Empty></Card>}
       <div className="grid gap-7">{data.groups.map((g) => (
         <section key={g.name} aria-label={g.name}>
@@ -95,7 +89,7 @@ export function Routines() {
             </li>))}</ul>
         </section>))}</div>
       <div className="mt-5 grid grid-cols-2 gap-3"><Button onClick={() => go('/routines/new')}>New routine</Button><Button onClick={() => go('/exercises')}>Exercises</Button></div>
-    </>}</TrainPage>
+    </div>}</TrainPage>
   )
 }
 
