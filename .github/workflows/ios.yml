@@ -1,7 +1,5 @@
 name: iOS app
-on:
-  push: { branches: [main, claude/ios-app] }
-  workflow_dispatch:
+on: workflow_dispatch # by hand: the app is normally built on a MacBook, and GitHub's Xcode 27 Macs can take long to start
 permissions: { contents: write } # only to replace the ios-build and ios-screenshots branches
 concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
 jobs:
