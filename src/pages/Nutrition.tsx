@@ -9,6 +9,7 @@ import { flOzToMl, formatNumber, mlToFlOz, parseNumber } from '../domain/units.t
 import { useForge, useLive } from '../ui/context.tsx'
 import { BarsChart } from '../ui/charts.tsx'
 import { Bar, Button, Card, cx, Field, IconButton, Ring, Select, Sheet } from '../ui/kit.tsx'
+import { StepsLine, useStepEnergy } from '../ui/Health.tsx'
 import { FoodSheet, MEAL_NAMES, NUTRIENT_NAMES, Quality } from '../ui/FoodSheet.tsx'
 import { Page } from '../ui/Page.tsx'
 
@@ -25,12 +26,13 @@ export function Nutrition() {
   const [waterOpen, setWaterOpen] = useState(false)
   const day = useLive(async (d) => ({ date, entries: await repo.diary(d, date), goals: await repo.goalsOn(d, date), water: await repo.waterOn(d, date) }), [date])
   const recent = useLive(async (d) => (await d.diary_entries.where('local_date').above(addDays(today, -14)).toArray()).filter((e) => !e.deleted_at), [today])
+  const walk = useStepEnergy(date, day?.goals)
   if (!day || day.date !== date) return null
   const total = sumNutrition(day.entries), goals = day.goals
   const ml = day.water.reduce((a, w) => a + w.ml, 0)
   const show = (x: number) => (oz ? Math.round(mlToFlOz(x)) : x)
   const missing = total.incomplete.filter((n) => n !== 'sat_fat_g' && n !== 'fiber_g')
-  const left = goals ? goals.kcal - total.kcal : null
+  const kcalTarget = goals ? goals.kcal + (walk?.extra ?? 0) : null, left = kcalTarget === null ? null : kcalTarget - total.kcal
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)).map((d) => ({ date: d, value: (recent ?? []).filter((e) => e.local_date === d).reduce((a, e) => a + (e.kcal ?? 0), 0) }))
   return (
     <Page title="Nutrition" action={<IconButton label="Scan barcode" onClick={() => setAdding({ meal: mealNow(), scan: true })}><ScanBarcode size={22} strokeWidth={1.5} /></IconButton>}>
@@ -43,12 +45,13 @@ export function Nutrition() {
         <div className="grid gap-3">
           <Card>
             <div className="flex items-center gap-5">
-              <Ring value={total.kcal} max={goals?.kcal ?? null} size={128} label={goals ? `${formatNumber(total.kcal, 0)} of ${formatNumber(goals.kcal, 0)} kcal eaten` : `${formatNumber(total.kcal, 0)} kcal eaten`}><div className="num text-[26px] leading-none" data-testid="kcal-eaten">{formatNumber(total.kcal, 0)}</div><div className="mt-1 text-sm text-mute">{goals ? `of ${formatNumber(goals.kcal, 0)}` : 'kcal'}</div></Ring>
+              <Ring value={total.kcal} max={kcalTarget} size={128} label={kcalTarget !== null ? `${formatNumber(total.kcal, 0)} of ${formatNumber(kcalTarget, 0)} kcal eaten` : `${formatNumber(total.kcal, 0)} kcal eaten`}><div className="num text-[26px] leading-none" data-testid="kcal-eaten">{formatNumber(total.kcal, 0)}</div><div className="mt-1 text-sm text-mute">{kcalTarget !== null ? `of ${formatNumber(kcalTarget, 0)}` : 'kcal'}</div></Ring>
               <dl className="grid flex-1 gap-2.5">{(['protein_g', 'carbs_g', 'fat_g'] as const).map((k) => (
                 <div key={k}><div className="mb-1 flex items-baseline justify-between"><dt className="text-sm text-soft">{NUTRIENT_NAMES[k]}</dt><dd className="num text-sm whitespace-nowrap"><span data-testid={k === 'protein_g' ? 'protein-eaten' : undefined}>{formatNumber(total[k], 0)}</span>{goals ? <span className="text-mute">/{formatNumber(goals[k], 0)}<span className="max-[374px]:hidden"> g</span></span> : ' g'}</dd></div><Bar value={total[k]} max={goals?.[k] ?? 0} tone={k === 'protein_g' ? 'accent' : 'mute'} /></div>))}</dl>
             </div>
             {left === null && <Link to="/settings" className="mt-3 flex min-h-10 items-center text-sm text-soft underline underline-offset-4">Set your daily targets</Link>}
             <p className={cx('text-sm text-soft', left !== null && 'mt-4')}>{left === null ? 'Fiber' : left >= 0 ? `${formatNumber(left, 0)} kcal left, fiber` : `${formatNumber(-left, 0)} kcal over target, fiber`} {formatNumber(total.fiber_g, 0)} g, saturated fat {formatNumber(total.sat_fat_g, 0)} g</p>
+            <StepsLine walk={walk} />
             {missing.length > 0 && <p className="mt-2 text-sm text-amber">Some foods do not state {missing.map((n) => NUTRIENT_NAMES[n].toLowerCase()).join(', ')}, so the real total is higher.</p>}
           </Card>
           <Card title="Water" action={<button type="button" className="min-h-10 rounded-control px-2 text-sm text-soft hover:text-ink" onClick={() => setWaterOpen(true)}>Other amount</button>}>

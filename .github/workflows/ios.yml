@@ -1,0 +1,65 @@
+name: iOS app
+on: workflow_dispatch # by hand: the app is normally built on a MacBook, and GitHub's Xcode 27 Macs can take long to start
+permissions: { contents: write } # only to replace the ios-build and ios-screenshots branches
+concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  iphone:
+    name: App file for iPhone
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build:ios
+      - name: Build, unsigned
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath /tmp/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER -quiet build
+          mkdir -p /tmp/out/Payload && cp -R /tmp/device/Build/Products/Release-iphoneos/App.app /tmp/out/Payload/
+          cd /tmp/out && zip -qry FORGE.ipa Payload && rm -r Payload
+          echo "Built from $GITHUB_SHA. Unsigned: it needs signing with your own Apple account to install." > README.md
+      - name: Replace the output branch
+        if: always()
+        env: { BRANCH: ios-build }
+        run: |
+          cd /tmp/out && git init -q -b "$BRANCH" && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Output of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "$BRANCH"
+  simulator:
+    name: Log a workout in the simulator
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build:ios
+      - name: Build
+        working-directory: ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/sim CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Start the simulator
+        timeout-minutes: 6
+        run: |
+          mkdir -p /tmp/out; curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
+          id=$(xcrun simctl list devices available | grep -m1 'iPhone 17 (' | grep -oE '[0-9A-F-]{36}'); echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" /tmp/sim/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$id" com.ahamied611.forge && sleep 8 && xcrun simctl io "$id" screenshot /tmp/out/0-first-launch.png
+      - name: Test
+        timeout-minutes: 7
+        env: { MAESTRO_CLI_NO_ANALYTICS: 1, MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000 }
+        run: |
+          set -o pipefail; cd /tmp/out
+          (while sleep 10; do xcrun simctl io "$SIM" screenshot now.png > /dev/null 2>&1; done) &
+          "$HOME/.maestro/bin/maestro" --device "$SIM" test "$GITHUB_WORKSPACE/tests/ios/workout.yaml" 2>&1 | tee log.txt
+      - name: Replace the output branch
+        if: always()
+        env: { BRANCH: ios-screenshots }
+        run: |
+          cd /tmp/out && git init -q -b "$BRANCH" && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Output of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "$BRANCH"

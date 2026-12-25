@@ -10,4 +10,8 @@ for (const [file, size, art] of [['icon-192', 192, svg], ['icon-512', 512, svg],
   await page.setContent(`<style>body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${art}`)
   await page.screenshot({ path: `public/${file}.png`, omitBackground: true })
 }
+// The iOS icon must be opaque: iOS rounds the corners itself.
+const page = await browser.newPage({ viewport: { width: 1024, height: 1024 } })
+await page.setContent(`<style>body{margin:0}svg{display:block;width:1024px;height:1024px}</style>${square}`)
+await page.screenshot({ path: 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png' })
 await browser.close()

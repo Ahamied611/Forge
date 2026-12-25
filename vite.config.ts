@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       react(), tailwindcss(),
       ...(preview ? [viteSingleFile(), previewHtml] : []),
       VitePWA({
-        disable: preview,
+        disable: preview || mode === 'ios', // the iOS app carries its files inside
         registerType: 'prompt',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {

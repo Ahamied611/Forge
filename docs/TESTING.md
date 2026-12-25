@@ -4,10 +4,10 @@ Prototype, 25 December 2026. Tests were written first, seen failing, then made t
 
 | Suite | Tests | Passed | Failed |
 |---|---|---|---|
-| Calculations, storage, services, components | 164 | 164 | 0 |
+| Calculations, storage, services, components | 194 | 194 | 0 |
 | Database, security and sync on a real local Postgres | 51 | 51 | 0 |
-| Complete journeys in Chromium (iPhone size and desktop) | 28 | 28 | 0 |
-| **Total** | **243** | **243** | **0** |
+| Complete journeys in Chromium (iPhone size and desktop) | 30 | 30 | 0 |
+| **Total** | **275** | **275** | **0** |
 
 The database suite includes all 15 acceptance checks from the specification: `tests/integration/acceptance.test.ts`.
 
@@ -39,13 +39,15 @@ The database suite includes all 15 acceptance checks from the specification: `te
 
 - **A real iPhone.** Safari, Home Screen install, camera, rest-timer sound and notifications have not been tried on a device.
 - **A real AI answer** through the `coach` function. There is no key yet. It also has not run inside Supabase's own runtime.
-- **Production.** Nothing is deployed.
+- **Production accounts and sync.** The live app (https://forge-six-umber-72.vercel.app) runs on the device only. On 25 December 2026 it loaded, logged a workout and reopened offline with no errors, in Chromium at iPhone size.
 - **Progress photo upload from the screen** to cloud storage. The storage privacy rule itself is tested.
 
 ## Known limitations
 
 - iPhone web apps are paused in the background, so the rest timer keeps correct time but may not alert while the phone is locked.
-- Apple Health is not available to web apps.
+- Apple Health, and calories from steps, need the iOS app. Web apps cannot read Apple Health.
+- Food search uses search.openfoodfacts.org, because the main Open Food Facts site forbids searching while typing. The iOS app asks it through iOS, since the service only answers known web addresses.
+- Playwright runs Chromium. Safari can lay out differently: it showed food search almost closed, which only the iPhone simulator caught.
 - Repeated screens are not virtualised. Speed was checked with 13 weeks of records, not years.
 
 ## iPhone checklist, once there is a live address
