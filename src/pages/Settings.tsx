@@ -9,6 +9,7 @@ import { allowAlerts, NATIVE, saveFile } from '../services/device.ts'
 import { cloud, deleteAccount, signIn, signOut } from '../services/session.ts'
 import { useAccount } from '../ui/account.ts'
 import { useForge, useLive } from '../ui/context.tsx'
+import { HealthSettings } from '../ui/Health.tsx'
 import { Button, Card, Confirm, Field, Segmented, Select, Sheet } from '../ui/kit.tsx'
 import { Page } from '../ui/Page.tsx'
 import { GoalsForm, PersonForm } from '../ui/ProfileForms.tsx'
@@ -33,6 +34,7 @@ export function Settings() {
       <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         <div className="grid gap-3">
           <Account />
+          {NATIVE && <HealthSettings />}
           <Card title="You">
             <Line label={data?.person?.display_name ?? 'Profile'}><Button onClick={() => setOpen('profile')}>Edit profile</Button></Line>
             <Line label={data?.goals ? `${formatNumber(data.goals.kcal, 0)} kcal, ${formatNumber(data.goals.protein_g, 0)} g protein` : 'Daily targets'}><Button onClick={() => setOpen('goals')}>{data?.goals ? 'Edit targets' : 'Set targets'}</Button></Line>

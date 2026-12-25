@@ -16,6 +16,7 @@
     "@capacitor/ios": "^9.2.1",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.3",
+    "@capgo/capacitor-health": "^9.0.1",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",

@@ -349,6 +349,13 @@ export const waterOn = async (db: ForgeDB, date: string) => live(await db.water_
 export type BodyKind = Row<'body_entries'>['kind']
 export const logBody = (db: ForgeDB, b: { kind: BodyKind; value: number; date: string; label?: string; note?: string }) =>
   save(db, 'body_entries', { kind: b.kind, value: round(b.value, 3), local_date: b.date, label: b.label ?? null, note: b.note ?? null, measured_at: now() })
+/** Adds weigh-ins from Apple Health. Each has a fixed id, so it arrives once and stays deleted if the user deletes it. */
+export const addHealthWeights = (db: ForgeDB, weights: { key: string; kg: number; at: string }[]) => atomically(db, async () => {
+  const rows = weights.map((w): Draft<'body_entries'> & { id: string } => ({ id: fixedId(`health:${w.key}`), kind: 'weight', value: round(w.kg, 3), local_date: localDate(new Date(w.at)), measured_at: w.at, note: 'From Apple Health' }))
+  const seen = await db.body_entries.bulkGet(rows.map((r) => r.id))
+  const fresh = rows.filter((_, i) => !seen[i])
+  if (fresh.length) await write(db, fresh.map((row): DraftChange => ({ table: 'body_entries', row })))
+})
 export const bodyEntries = async (db: ForgeDB, kind?: BodyKind) => live(await (kind ? db.body_entries.where('kind').equals(kind) : db.body_entries.toCollection()).toArray()).sort((a, b) => (a.local_date + a.measured_at < b.local_date + b.measured_at ? -1 : 1))
 export const latestBody = async (db: ForgeDB, kind: BodyKind) => (await bodyEntries(db, kind)).at(-1) as Row<'body_entries'> | undefined
 export const saveCheckin = (db: ForgeDB, date: string, c: Draft<'checkins'>) => atomically(db, async () => { const id = fixedId(`checkin:${date}`); return save(db, 'checkins', { ...(await db.checkins.get(id)), ...c, id, local_date: date }) })

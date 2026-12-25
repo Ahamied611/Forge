@@ -1,0 +1,57 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { openDb, type ForgeDB } from '../data/db.ts'
+import { bodyEntries, remove } from '../data/repo.ts'
+
+const phone = vi.hoisted(() => ({ asked: [] as any[], samples: {} as Record<string, any[]>, steps: [] as any[], locked: false }))
+vi.mock('./device.ts', () => ({ NATIVE: true }))
+vi.mock('@capgo/capacitor-health', () => ({ Health: {
+  isAvailable: async () => ({ available: true }),
+  requestAuthorization: async (o: unknown) => { phone.asked.push(o); return {} },
+  queryAggregated: async () => { if (phone.locked) throw new Error('Protected health data is inaccessible'); return { samples: phone.steps } },
+  readSamples: async (o: any) => { if (phone.locked) throw new Error('Protected health data is inaccessible'); return { samples: phone.samples[o.dataType] ?? [] } },
+} }))
+import { connectHealth, disconnectHealth, healthOn, importWeights, readHealth } from './health.ts'
+
+let db: ForgeDB
+beforeEach(() => {
+  db = openDb(`h-${crypto.randomUUID()}`)
+  Object.assign(phone, { asked: [], samples: {}, steps: [], locked: false })
+  const disk = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => void disk.set(k, v), removeItem: (k: string) => void disk.delete(k) })
+})
+const now = new Date(2026, 0, 2, 9)
+
+it('asks to read only what it shows, and never to write', async () => {
+  expect(healthOn()).toBe(false)
+  await connectHealth()
+  expect(phone.asked).toEqual([{ read: ['steps', 'sleep', 'restingHeartRate', 'weight'], write: [] }])
+  expect(healthOn()).toBe(true)
+  disconnectHealth()
+  expect(healthOn()).toBe(false)
+})
+
+it("reads today's steps, last night's sleep and the latest resting heart rate", async () => {
+  phone.steps = [{ value: 5321.4 }]
+  phone.samples.sleep = [{ startDate: new Date(2026, 0, 1, 23).toISOString(), endDate: new Date(2026, 0, 2, 6, 30).toISOString(), sleepState: 'asleep' }]
+  phone.samples.restingHeartRate = [{ value: 52, startDate: new Date(2026, 0, 1, 8).toISOString() }]
+  expect(await readHealth(now)).toEqual({ steps: 5321, sleepMinutes: 450, restingHr: { bpm: 52, date: '2026-01-01' } })
+})
+
+it('reports missing or unreadable data as unknown, never as zero', async () => {
+  const none = { steps: null, sleepMinutes: null, restingHr: null }
+  expect(await readHealth(now)).toEqual(none)
+  phone.locked = true
+  expect(await readHealth(now)).toEqual(none)
+})
+
+it('brings each weigh-in over once, and a deleted one stays deleted', async () => {
+  phone.samples.weight = [{ value: 80.25, startDate: new Date(2026, 0, 2, 7).toISOString(), platformId: 'A1' }]
+  await Promise.all([importWeights(db), importWeights(db)])
+  const [w, ...more] = await bodyEntries(db, 'weight')
+  expect(more).toEqual([])
+  expect(w).toMatchObject({ kind: 'weight', value: 80.25, local_date: '2026-01-02', note: 'From Apple Health' })
+  await remove(db, 'body_entries', w!.id)
+  await importWeights(db)
+  expect(await bodyEntries(db, 'weight')).toEqual([])
+})

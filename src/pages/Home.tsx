@@ -7,8 +7,10 @@ import { addDays, formatDate, localDate, weekStart } from '../domain/dates.ts'
 import { sumNutrition } from '../domain/nutrition.ts'
 import { findRecordEvents, sessionVolume } from '../domain/strength.ts'
 import { displayWeight, formatNumber, formatWeight, mlToFlOz } from '../domain/units.ts'
+import { healthOn } from '../services/health.ts'
 import { LogBody } from '../ui/BodySheets.tsx'
 import { useForge, useLive } from '../ui/context.tsx'
+import { HealthCard } from '../ui/Health.tsx'
 import { Bar, Button, Card, cx, Empty, Ring, Stat } from '../ui/kit.tsx'
 import { Page } from '../ui/Page.tsx'
 import { recordText, recordTitle } from '../ui/records.ts'
@@ -77,6 +79,7 @@ export function Home() {
             <Button className="!min-h-14 flex-col !gap-1 !px-1 text-sm" onClick={() => attempt(repo.addWater(db, oz ? 236.588 : 250, today))}><Droplet size={18} strokeWidth={1.5} />{oz ? '8 fl oz' : '250 ml'}</Button>
             <Button className="!min-h-14 flex-col !gap-1 !px-1 text-sm" onClick={() => setWeigh(true)}><Scale size={18} strokeWidth={1.5} />Weight</Button>
           </div>
+          {healthOn() && <HealthCard />}
           <Card title="This week">
             <div className="grid grid-cols-2 gap-x-3 gap-y-4">
               <Stat label="Workouts" value={thisWeek.length} unit={target ? `of ${target}` : undefined} />
