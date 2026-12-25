@@ -4,12 +4,18 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:ios": "tsc && vite build --mode ios && cap sync ios",
     "typecheck": "tsc",
     "test": "vitest run",
     "test:unit": "vitest run --project unit --project component",
     "test:integration": "vitest run --project integration"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
@@ -26,6 +32,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@capacitor/cli": "^9.2.1",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",

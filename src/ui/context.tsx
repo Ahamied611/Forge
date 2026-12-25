@@ -4,6 +4,7 @@ import { watch } from '../data/watch.ts'
 import { DEFAULT_PREFERENCES, preferences, type Preferences } from '../data/repo.ts'
 import { adjust, pause, remaining, resume, start, type RestTimer } from '../domain/timer.ts'
 import type { CoachTransport } from '../services/coach.ts'
+import { restAlert, statusBar } from '../services/device.ts'
 
 interface Rest { timer: RestTimer | null; startRest(seconds: number): void; pauseRest(): void; resumeRest(): void; adjustRest(by: number): void; skipRest(): void }
 interface Forge extends Rest { db: ForgeDB; prefs: Preferences; coach: CoachTransport | null; toast(message: string): void; attempt(work: Promise<unknown>): Promise<boolean> }
@@ -34,9 +35,11 @@ export function ForgeProvider({ db, coach = null, children }: { db: ForgeDB; coa
   useEffect(() => {
     const root = document.documentElement
     root.dataset.theme = prefs.theme; root.dataset.scheme = prefs.color_scheme
+    statusBar(prefs.theme)
     document.querySelector<HTMLMetaElement>('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--color-bg').trim())
   }, [prefs.theme, prefs.color_scheme])
   useEffect(() => { try { if (timer) localStorage.setItem(REST_KEY, JSON.stringify(timer)); else localStorage.removeItem(REST_KEY) } catch { /* the timer still works without storage */ } }, [timer])
+  useEffect(() => { void restAlert(prefs.rest_notifications && timer?.left === null ? timer.endsAt : null) }, [timer, prefs.rest_notifications])
   useEffect(() => { if (!message) return; const t = setTimeout(() => setMessage(null), 4000); return () => clearTimeout(t) }, [message])
   const attempt = useCallback(async (work: Promise<unknown>) => {
     try { await work; return true } catch (e) { console.error(e); setMessage(e instanceof Error ? e.message : 'That did not work'); return false }

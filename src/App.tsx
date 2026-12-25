@@ -17,6 +17,7 @@ import { Routines, Train } from './pages/Train.tsx'
 import { Workout } from './pages/Workout.tsx'
 import { WorkoutDetail } from './pages/WorkoutDetail.tsx'
 import { supabaseCoach } from './services/coach.ts'
+import { NATIVE } from './services/device.ts'
 import { cloud, dbName, PREVIEW, savedUid, syncNow } from './services/session.ts'
 import { AccountContext, type Account } from './ui/account.ts'
 import { ForgeProvider, useForge, useLive } from './ui/context.tsx'
@@ -25,7 +26,7 @@ import { RestBar } from './ui/RestBar.tsx'
 
 const TABS = [['/', 'Home', House], ['/nutrition', 'Nutrition', Utensils], ['/train', 'Train', Dumbbell], ['/progress', 'Progress', ChartLine], ['/coach', 'Coach', MessageSquareText]] as const
 const Preview = PREVIEW ? lazy(() => import('./preview/Preview.tsx')) : null
-const Updater = PREVIEW ? null : lazy(() => import('./ui/Updater.tsx'))
+const Updater = PREVIEW || NATIVE ? null : lazy(() => import('./ui/Updater.tsx'))
 
 export function App() {
   if (Preview) return <Suspense><Preview /></Suspense>

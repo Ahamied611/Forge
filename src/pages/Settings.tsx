@@ -5,7 +5,7 @@ import { COLOR_SCHEMES } from '../data/schema.ts'
 import { syncState } from '../data/sync.ts'
 import { localDate } from '../domain/dates.ts'
 import { formatNumber } from '../domain/units.ts'
-import { saveFile } from '../services/device.ts'
+import { allowAlerts, NATIVE, saveFile } from '../services/device.ts'
 import { cloud, deleteAccount, signIn, signOut } from '../services/session.ts'
 import { useAccount } from '../ui/account.ts'
 import { useForge, useLive } from '../ui/context.tsx'
@@ -25,7 +25,7 @@ export function Settings() {
   const onOff = (k: 'include_warmups' | 'rest_sound', label: string) => <Line label={label}><Segmented label={label} value={prefs[k] ? 'yes' : 'no'} options={YES_NO} onChange={(v) => set({ [k]: v === 'yes' })} /></Line>
   const csv = (what: 'workouts' | 'nutrition' | 'body') => attempt(exportCsv(db, what).then((t) => saveFile(`forge-${what}-${localDate()}.csv`, t, 'text/csv')))
   const alerts = async (on: boolean) => {
-    if (on && (!('Notification' in window) || (await Notification.requestPermission()) !== 'granted')) return toast('Notifications are blocked for this site. On iPhone, add FORGE to the Home Screen first.')
+    if (on && !(await allowAlerts())) return toast(NATIVE ? 'Notifications are off for FORGE. Turn them on in the iPhone Settings app.' : 'Notifications are blocked for this site. On iPhone, add FORGE to the Home Screen first.')
     await set({ rest_notifications: on })
   }
   return (
@@ -52,7 +52,7 @@ export function Settings() {
             {onOff('rest_sound', 'Sound when rest ends')}
             <Line label="Notification when rest ends"><Segmented label="Notification when rest ends" value={prefs.rest_notifications ? 'yes' : 'no'} options={YES_NO} onChange={(v) => alerts(v === 'yes')} /></Line>
             {onOff('include_warmups', 'Count warm-ups in volume')}
-            <p className="pt-1 text-sm text-mute">iPhones pause web apps in the background, so a rest alert can arrive late while the phone is locked.</p>
+            {!NATIVE && <p className="pt-1 text-sm text-mute">iPhones pause web apps in the background, so a rest alert can arrive late while the phone is locked.</p>}
           </Card>
           <Card title="Your data">
             <p className="mb-3 text-sm text-soft">A full backup can be restored here. The spreadsheets open in Excel or Numbers. Photos are not inside the backup file.</p>

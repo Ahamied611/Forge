@@ -1,0 +1,40 @@
+name: iOS app
+on:
+  push: { branches: [main, claude/ios-app] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: ios-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build:ios
+      - name: Build for iPhone, unsigned
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath /tmp/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= -quiet build
+          mkdir -p /tmp/ipa/Payload && cp -R /tmp/device/Build/Products/Release-iphoneos/App.app /tmp/ipa/Payload/
+          cd /tmp/ipa && zip -qry FORGE-unsigned.ipa Payload && ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: FORGE-unsigned-ipa, path: /tmp/ipa/FORGE-unsigned.ipa, if-no-files-found: error }
+      - name: Build for the simulator
+        working-directory: ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/sim CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Log a workout in the simulator
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$HOME/.maestro/bin:$PATH" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+          id=$(xcrun simctl list devices available | grep -m1 'iPhone 17 (' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" /tmp/sim/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p /tmp/shots && cd /tmp/shots
+          maestro --device "$id" test "$GITHUB_WORKSPACE/tests/ios/workout.yaml" --debug-output /tmp/shots/debug || { xcrun simctl io "$id" screenshot failed.png; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator-screenshots, path: /tmp/shots }

@@ -1,4 +1,11 @@
+import { Capacitor, SystemBars, type SystemBarsStyle } from '@capacitor/core'
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { Share } from '@capacitor/share'
 import { PREVIEW } from './session.ts'
+
+/** True inside the iOS app, false on the web. */
+export const NATIVE = Capacitor.isNativePlatform()
 
 /** Offers a file to the user. Inside a claude.ai preview, downloads go through the page host. */
 export async function saveFile(filename: string, text: string, type: string) {
@@ -8,7 +15,14 @@ export async function saveFile(filename: string, text: string, type: string) {
     await downloads.save({ filename, data: text })
     return
   }
-  const url = URL.createObjectURL(new Blob([type === 'text/csv' ? `\ufeff${text}` : text], { type }))
+  const data = type === 'text/csv' ? `\ufeff${text}` : text
+  if (NATIVE) {
+    const { uri } = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache, encoding: Encoding.UTF8 })
+    // iOS reports closing the share sheet as an error. That is a choice, not a fault.
+    await Share.share({ files: [uri] }).catch((e: Error) => { if (!/cancel/i.test(e.message)) throw e })
+    return
+  }
+  const url = URL.createObjectURL(new Blob([data], { type }))
   const a = Object.assign(document.createElement('a'), { href: url, download: filename })
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
@@ -27,6 +41,25 @@ export function chime() {
   }
 }
 export function notifyRestOver() {
-  if ('Notification' in window && Notification.permission === 'granted' && document.hidden)
+  if (!NATIVE && 'Notification' in window && Notification.permission === 'granted' && document.hidden)
     void navigator.serviceWorker?.ready.then((r) => r.showNotification('Rest is over', { body: 'Time for your next set.', tag: 'rest', icon: '/icon-192.png' }))
 }
+
+export async function allowAlerts() {
+  if (NATIVE) return (await LocalNotifications.requestPermissions()).display === 'granted'
+  return 'Notification' in window && (await Notification.requestPermission()) === 'granted'
+}
+
+const REST = { id: 1 }
+let queue = Promise.resolve()
+/** Asks iOS to alert at `at` (epoch ms), also while the app is asleep. Null withdraws it. The web has no such alarm. */
+export function restAlert(at: number | null): Promise<void> {
+  if (!NATIVE) return queue
+  return (queue = queue.then(async () => {
+    await LocalNotifications.cancel({ notifications: [REST] })
+    if (at !== null && at > Date.now()) await LocalNotifications.schedule({ notifications: [{ ...REST, title: 'Rest is over', body: 'Time for your next set.', sound: 'default', schedule: { at: new Date(at) }, foreground: false }] })
+  }).catch((e) => console.warn('The rest alert could not be set', e)))
+}
+
+/** Keeps the clock and battery readable: the app theme can differ from the phone's. */
+export const statusBar = (theme: 'dark' | 'light') => { if (NATIVE) void SystemBars.setStyle({ style: (theme === 'dark' ? 'DARK' : 'LIGHT') as SystemBarsStyle }) }

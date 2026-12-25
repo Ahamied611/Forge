@@ -1,0 +1,35 @@
+# Runs in the iPhone simulator on GitHub (see .github/workflows/ios.yml).
+appId: com.ahamied611.forge
+---
+- launchApp:
+    clearState: true
+    permissions: { notifications: allow }
+- extendedWaitUntil: { visible: "Skip setup", timeout: 60000 }
+- takeScreenshot: 1-setup
+- tapOn: "Skip setup"
+- extendedWaitUntil: { visible: "Next workout", timeout: 15000 }
+- takeScreenshot: 2-home
+- tapOn: "Settings"
+- scrollUntilVisible: { element: "Notification when rest ends", centerElement: true }
+- tapOn: { text: "On", index: 1 }
+- takeScreenshot: 3-settings
+- tapOn: "Train"
+- tapOn: "Start empty workout"
+- tapOn: "Add exercise"
+- tapOn: "Search exercises"
+- inputText: "Bench Press"
+- tapOn: "Bench Press.*Chest.*"
+- tapOn: "Set 1 weight in lb"
+- inputText: "135"
+- tapOn: "Set 1 reps"
+- inputText: "8"
+- tapOn: "Complete set 1"
+- extendedWaitUntil: { visible: "15 seconds less", timeout: 10000 }
+- takeScreenshot: 4-workout
+# Closing the app completely must lose nothing.
+- stopApp
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: "Workout in progress.*", timeout: 30000 }
+- tapOn: "Workout in progress.*"
+- assertVisible: "Undo set 1"
+- takeScreenshot: 5-after-restart

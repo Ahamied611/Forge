@@ -1,0 +1,8 @@
+{
+  "appId": "com.ahamied611.forge",
+  "appName": "FORGE",
+  "webDir": "dist",
+  "backgroundColor": "#000000",
+  "ios": { "contentInset": "never", "allowsLinkPreview": false },
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}
