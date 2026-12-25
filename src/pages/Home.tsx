@@ -33,7 +33,7 @@ export function Home() {
   const week = weekStart(today)
   const thisWeek = training.done.filter((w) => w.local_date >= week)
   const target = training.goal?.target_value
-  const records = findRecordEvents(training.history).slice(-3).reverse()
+  const records = [...new Map(findRecordEvents(training.history).filter((r) => r.kind === 'heaviest_weight' || r.kind === 'best_e1rm').sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1)).map((r) => [r.exerciseId, r])).values()].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3) // newest one per exercise
   const weekVolume = (from: string, to: string) => training.history.filter((e) => e.date >= from && e.date < to).reduce((a, e) => a + sessionVolume(e.sets), 0)
   const volume = weekVolume(week, addDays(week, 7)), last = weekVolume(addDays(week, -7), week)
   const weight = rollingAverage(weights).at(-1), month = comparePeriods(weights, today, 30)

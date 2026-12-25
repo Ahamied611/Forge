@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { open, tab, workout } from './helpers.ts'
+import { addExercise, open, tab, workout } from './helpers.ts'
 
 for (const width of [320, 393, 430]) test(`no screen scrolls sideways and controls are large enough at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 852 })
@@ -27,4 +27,16 @@ for (const width of [320, 393, 430]) test(`no screen scrolls sideways and contro
   await tab(page, 'Home')
   await page.getByRole('link', { name: 'Settings' }).click()
   await check('settings')
+})
+
+test('a routine with many long exercise names does not widen the page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 852 })
+  await open(page)
+  await tab(page, 'Train')
+  await page.getByRole('button', { name: 'New routine' }).click()
+  await page.getByLabel('Routine name').fill('A routine with quite a long name for a phone')
+  for (const name of ['Incline Dumbbell Press', 'Overhead Triceps Extension', 'Dumbbell Romanian Deadlift', 'Bulgarian Split Squat']) await addExercise(page, name)
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await expect(page.getByRole('button', { name: /^Start A routine/ })).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 })

@@ -40,7 +40,7 @@ export function Workout({ workout }: { workout: Row<'workouts'> }) {
   const finish = async () => { if (await attempt(repo.finishWorkout(db, workout.id))) { skipRest(); go(`/workouts/${workout.id}`, { replace: true, state: { finished: true } }) } else setOpen(null) }
   return (
     <main className="mx-auto max-w-2xl" onPointerDown={readySound}>
-      <header className="pt-safe sticky top-0 z-10 flex min-h-14 items-center gap-1 border-b border-line bg-bg px-2">
+      <header className="pt-safe sticky top-(--bar,0px) z-10 flex min-h-14 items-center gap-1 border-b border-line bg-bg px-2">
         <IconButton label="Minimize workout" onClick={() => go('/train')}><ChevronDown size={24} strokeWidth={1.5} /></IconButton>
         <div className="min-w-0 flex-1"><h1 className="truncate font-medium">{workout.name}</h1><Clock from={workout.started_at} /></div>
         <IconButton label="Workout options" onClick={() => setOpen('menu')}><Ellipsis size={20} strokeWidth={1.5} /></IconButton>

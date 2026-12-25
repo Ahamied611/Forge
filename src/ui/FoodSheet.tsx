@@ -5,6 +5,7 @@ import { MEALS, type Draft, type Meal, type Row } from '../data/schema.ts'
 import { NUTRIENTS, scaleFood, unitsFor, type FoodFacts, type FoodUnit, type Nutrient, type ProductFood } from '../domain/nutrition.ts'
 import { formatNumber, parseNumber } from '../domain/units.ts'
 import { lookupBarcode, searchProducts, type Lookup } from '../services/products.ts'
+import { PREVIEW } from '../services/session.ts'
 import { useForge, useLive } from './context.tsx'
 import { Button, Card, Empty, Field, IconButton, Segmented, Select, Sheet, Tag } from './kit.tsx'
 import { Scanner } from './Scanner.tsx'
@@ -42,7 +43,7 @@ export function FoodSheet({ meal: initial, date, scan, onClose }: { meal: Meal; 
       {view.at === 'scan' && (busy ? <p role="status" className="py-10 text-center text-soft">Looking up the product</p> : <Scanner onCode={look} />)}
       {view.at === 'missed' && (
         <div className="grid gap-4">
-          <p className="text-soft">{view.lookup.status === 'unavailable' ? <>Open Food Facts could not be reached for <span className="num">{view.lookup.barcode}</span>. Check your connection and try again, or enter the label yourself.</> : view.lookup.status === 'invalid' ? 'That is not a valid product barcode.' : <><span className="num">{view.lookup.barcode}</span> is not in Open Food Facts. You can enter the values from the label.</>}</p>
+          <p className="text-soft">{view.lookup.status === 'unavailable' ? <>Open Food Facts could not be reached for <span className="num">{view.lookup.barcode}</span>. {PREVIEW ? 'This design preview cannot contact it; the installed app can. You can enter the label yourself.' : 'Check your connection and try again, or enter the label yourself.'}</> : view.lookup.status === 'invalid' ? 'That is not a valid product barcode.' : <><span className="num">{view.lookup.barcode}</span> is not in Open Food Facts. You can enter the values from the label.</>}</p>
           <div className="grid grid-cols-2 gap-3"><Button onClick={() => (view.lookup.status === 'unavailable' ? look(view.lookup.barcode) : setView({ at: 'scan' }))}>Try again</Button><Button variant="primary" onClick={() => setView({ at: 'form', barcode: view.lookup.barcode })}>Enter it yourself</Button></div>
         </div>
       )}
@@ -86,7 +87,7 @@ function FoodList({ onOpen, onProduct }: { onOpen: (v: View) => void; onProduct:
       {mine.length === 0 && <Empty>{text ? 'None of your saved foods match.' : 'Foods you log show up here for one-tap logging.'}</Empty>}
       {text && online === null && <Button className="mt-3 w-full" onClick={search}><Globe size={18} strokeWidth={1.5} />Search Open Food Facts</Button>}
       {online === 'busy' && <p role="status" className="py-4 text-soft">Searching Open Food Facts</p>}
-      {online === 'unavailable' && <p className="py-4 text-amber">Open Food Facts could not be reached. Your own foods still work.</p>}
+      {online === 'unavailable' && <p className="py-4 text-amber">{PREVIEW ? 'This design preview cannot contact Open Food Facts; the installed app can.' : 'Open Food Facts could not be reached.'} Your own foods still work.</p>}
       {Array.isArray(online) && <><h3 className="mt-5 mb-1 text-sm text-mute">Open Food Facts</h3>{online.length === 0 && <Empty>No products matched.</Empty>}{online.map((p) => <button key={p.barcode} type="button" className={line} onClick={() => onProduct(p)}><span className="min-w-0 flex-1"><span className="block truncate">{p.name}</span><span className="block truncate text-sm text-mute">{p.brand ?? 'No brand stated'}</span></span>{energy(p)}</button>)}</>}
     </>
   )

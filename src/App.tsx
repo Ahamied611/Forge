@@ -61,7 +61,7 @@ function Session() {
   )
 }
 
-export const PreviewApp = ({ start }: { start?: string }) => <MemoryRouter initialEntries={[start ?? '/']}><Shell /></MemoryRouter>
+export const PreviewApp = () => <MemoryRouter><Shell /></MemoryRouter>
 
 /** A fault on one screen must not lock the others: records are already saved on the device. */
 class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {

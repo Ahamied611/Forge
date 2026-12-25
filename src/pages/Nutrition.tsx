@@ -59,7 +59,7 @@ export function Nutrition() {
           {MEALS.map((meal) => {
             const entries = day.entries.filter((e) => e.meal === meal), sum = sumNutrition(entries)
             return (
-              <Card key={meal} title={<>{MEAL_NAMES[meal]}{entries.length > 0 && <span className="num ml-2 text-sm font-normal text-mute">{formatNumber(sum.kcal, 0)} kcal</span>}</>}
+              <Card key={meal} title={<>{MEAL_NAMES[meal]}{entries.length > 0 && <span className="ml-2 text-sm font-normal text-mute"><span className="num">{formatNumber(sum.kcal, 0)}</span> kcal</span>}</>}
                 action={<div className="-mr-2 flex">{entries.length > 0 && <IconButton label={`Copy ${MEAL_NAMES[meal]}`} onClick={() => setCopying(meal)}><Copy size={18} strokeWidth={1.5} /></IconButton>}<IconButton label={`Add to ${MEAL_NAMES[meal]}`} onClick={() => setAdding({ meal })}><Plus size={20} strokeWidth={1.5} /></IconButton></div>}>
                 {entries.length === 0 ? <p className="text-sm text-mute">Nothing logged</p> : <ul className="-mb-2">{entries.map((e) => (
                   <li key={e.id} className="border-t border-line first:border-0"><button type="button" onClick={() => setEditing(e)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left"><span className="min-w-0 flex-1"><span className="block truncate">{e.name}</span><span className="block truncate text-sm text-mute">{amount(e)}{e.verification === 'estimated' ? ', estimate' : ''}</span></span><span className="num shrink-0">{e.kcal === null ? '?' : formatNumber(e.kcal, 0)}</span></button></li>))}</ul>}

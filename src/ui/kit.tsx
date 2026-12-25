@@ -19,7 +19,7 @@ export function IconButton({ label, className, ...p }: ButtonHTMLAttributes<HTML
 
 export const Card = ({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) => (
   <section className={cx('rounded-card bg-card p-4', className)}>
-    {title && <div className="-mt-1 mb-3 flex min-h-8 items-center justify-between gap-3"><h2 className="font-medium">{title}</h2>{action}</div>}
+    {title && <div className="-mt-1 mb-3 flex h-8 items-center justify-between gap-3"><h2 className="font-medium">{title}</h2>{action}</div>}
     {children}
   </section>
 )
@@ -118,7 +118,7 @@ export function Bar({ value, max, tone = 'accent', label }: { value: number; max
   return <div role={label ? 'img' : undefined} aria-label={label} className="h-1.5 overflow-hidden rounded-full bg-raised"><div className={cx('h-full rounded-full transition-[width]', color)} style={{ width: `${max > 0 ? Math.min(100, (value / max) * 100) : 0}%` }} /></div>
 }
 export const Stat = ({ label, value, unit, note }: { label: string; value: ReactNode; unit?: string; note?: ReactNode }) => (
-  <div className="min-w-0"><div className="text-sm text-mute">{label}</div><div className="num mt-1 truncate text-xl">{value}{unit && <span className="ml-1 text-sm text-mute">{unit}</span>}</div>{note && <div className="mt-0.5 text-sm text-mute">{note}</div>}</div>
+  <div className="min-w-0"><div className="text-sm text-mute">{label}</div><div className="num mt-1 truncate text-xl">{value}{unit && <span className="ml-1 font-sans text-sm tracking-normal text-mute">{unit}</span>}</div>{note && <div className="mt-0.5 text-sm text-mute">{note}</div>}</div>
 )
 export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="flex flex-col items-start gap-3 py-1 text-soft"><p>{children}</p>{action}</div>
 export const Tag = ({ children, tone = 'mute' }: { children: ReactNode; tone?: 'mute' | 'accent' | 'amber' | 'red' }) => (
