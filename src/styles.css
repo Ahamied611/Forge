@@ -55,7 +55,9 @@
   /* 16px stops Safari on iPhone from zooming into a field. */
   input, select, textarea { font-size: 16px; }
   input::placeholder, textarea::placeholder { color: var(--color-mute); opacity: 1; }
-  dialog { color: inherit; }
+  dialog { color: inherit; overscroll-behavior: contain; }
+  dialog * { overscroll-behavior: contain; } /* reaching the end of a list must not start moving the page */
+  html:has(dialog[open]), body:has(dialog[open]) { overflow: hidden; }
   dialog::backdrop { background: rgb(0 0 0 / .6); animation: dim .25s; }
   ::-webkit-scrollbar { width: 0; height: 0; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

@@ -99,3 +99,23 @@ test('a sheet stays fully in view above the phone keyboard', async ({ page }) =>
   await page.evaluate(() => (window as any).keyboard(0))
   await expect.poll(async () => { const b = (await sheet.boundingBox())!; return Math.round(b.y + b.height) }).toBe(height)
 })
+
+test('the page behind an open sheet does not scroll', async ({ page }) => {
+  await page.route(/search\.openfoodfacts\.org/, (r) => r.fulfill({ json: { hits: [] } }))
+  await open(page)
+  await tab(page, 'Nutrition')
+  await page.getByRole('button', { name: 'Add to Breakfast' }).click()
+  await page.getByRole('button', { name: 'Create food' }).click()
+  await expect(page.getByLabel('Name', { exact: true })).toBeVisible()
+  const before = await page.evaluate(() => scrollY)
+  await page.mouse.move(200, 20) // the dimmed page above the sheet
+  await page.mouse.wheel(0, 400)
+  const box = (await page.getByRole('dialog').boundingBox())!
+  await page.mouse.move(200, box.y + 25) // the sheet's own title bar
+  await page.mouse.wheel(0, 400)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => scrollY)).toBe(before)
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.mouse.wheel(0, 400)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before)
+})

@@ -31,7 +31,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         // API traffic is never cached: records live in IndexedDB, not in the service worker.
-        workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'], maximumFileSizeToCacheInBytes: 4_000_000, navigateFallback: '/index.html' },
+        workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,json}'], maximumFileSizeToCacheInBytes: 4_000_000, navigateFallback: '/index.html' },
       }),
     ],
     publicDir: preview ? false : 'public',

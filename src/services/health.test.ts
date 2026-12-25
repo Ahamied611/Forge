@@ -11,7 +11,7 @@ vi.mock('@capgo/capacitor-health', () => ({ Health: {
   queryAggregated: async (o: any) => { phone.ranges.push([o.startDate, o.endDate]); if (phone.locked) throw new Error('Protected health data is inaccessible'); return { samples: phone.steps } },
   readSamples: async (o: any) => { if (phone.locked) throw new Error('Protected health data is inaccessible'); return { samples: phone.samples[o.dataType] ?? [] } },
 } }))
-import { connectHealth, disconnectHealth, healthOn, importWeights, readHealth, readSteps } from './health.ts'
+import { connectHealth, disconnectHealth, healthOn, importWeights, readHealth, readSteps, readWeek } from './health.ts'
 
 let db: ForgeDB
 beforeEach(() => {
@@ -62,4 +62,16 @@ it('reads the steps of one whole day, and of today only up to now', async () => 
   expect(await readSteps('2026-01-02', now)).toBe(9100)
   expect(phone.ranges).toEqual([[new Date(2026, 0, 1).toISOString(), new Date(2026, 0, 2).toISOString()], [new Date(2026, 0, 2).toISOString(), now.toISOString()]])
   expect(await readSteps('2026-01-03', now)).toBeNull()
+})
+
+it('reads seven days of sleep and steps, and leaves days without data empty', async () => {
+  phone.steps = [{ value: 8000, startDate: new Date(2026, 0, 1).toISOString() }, { value: 5000.4, startDate: new Date(2026, 0, 2).toISOString() }]
+  phone.samples.sleep = [
+    { startDate: new Date(2025, 11, 31, 23).toISOString(), endDate: new Date(2026, 0, 1, 7).toISOString(), sleepState: 'asleep' },
+    { startDate: new Date(2026, 0, 2, 1).toISOString(), endDate: new Date(2026, 0, 2, 7, 30).toISOString(), sleepState: 'deep' },
+  ]
+  const week = await readWeek(now)
+  expect(week).toHaveLength(7)
+  expect(week[0]).toEqual({ date: '2025-12-27', steps: null, sleepMinutes: null })
+  expect(week.slice(-2)).toEqual([{ date: '2026-01-01', steps: 8000, sleepMinutes: 480 }, { date: '2026-01-02', steps: 5000, sleepMinutes: 390 }])
 })

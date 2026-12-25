@@ -268,10 +268,15 @@ export function saveFood(db: ForgeDB, food: Draft<'foods'>): Promise<Food> {
     return save(db, 'foods', { ...old, deleted_at: null, ...food, id, is_favorite: food.is_favorite ?? old?.is_favorite ?? false })
   })
 }
+/** Keeps a USDA food for logging. Choosing it again finds the same one, with any correction the user made. */
+export const saveReferenceFood = (db: ForgeDB, { fdc_id, ...food }: Draft<'foods'> & { fdc_id: number }) => atomically(db, async () => {
+  const id = fixedId(`usda:${fdc_id}`), old = await db.foods.get(id)
+  return old && !old.deleted_at ? old : save(db, 'foods', { ...old, ...food, id, deleted_at: null })
+})
 export function correctFood(db: ForgeDB, id: string, p: Draft<'foods'>) {
   return atomically(db, async () => {
     const f = (await db.foods.get(id))!
-    const original = f.source === 'open_food_facts' ? f.database_values ?? Object.fromEntries(NUTRIENTS.map((n) => [n, f[n]])) : null
+    const original = f.source === 'open_food_facts' || f.source === 'usda' ? f.database_values ?? Object.fromEntries(NUTRIENTS.map((n) => [n, f[n]])) : null
     return patch(db, 'foods', id, { ...p, verification: 'manual', database_values: original })
   })
 }

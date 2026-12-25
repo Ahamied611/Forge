@@ -197,3 +197,13 @@ describe('account', () => {
     expect(open.ok).toBe(false)
   })
 })
+
+describe('verified foods', () => {
+  it('accepts official USDA values, and refuses the verified mark on anything else', async () => {
+    const u = await newUser()
+    const food = (source: string): Change => ({ table: 'foods', row: { id: id(), name: 'Banana, raw', source, verification: 'verified', basis: 'per_100g', kcal: 97, updated_at: t(0) } })
+    expect((await push(u.client, { changes: [food('usda')] }))[0]!.status).toBe('applied')
+    expect((await push(u.client, { changes: [food('open_food_facts')] }))[0]!.status).not.toBe('applied')
+    expect((await pull(u.client)).rows.filter((r) => r.table === 'foods')).toHaveLength(1)
+  })
+})

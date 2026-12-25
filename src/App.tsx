@@ -11,6 +11,7 @@ import { Library } from './pages/Library.tsx'
 import { Nutrition } from './pages/Nutrition.tsx'
 import { Onboarding } from './pages/Onboarding.tsx'
 import { Progress } from './pages/Progress.tsx'
+import { Recovery } from './pages/Recovery.tsx'
 import { Routine } from './pages/Routine.tsx'
 import { Settings } from './pages/Settings.tsx'
 import { Routines, Train } from './pages/Train.tsx'
@@ -106,6 +107,7 @@ function Shell() {
         <Route path="/exercises" element={<Library />} />
         <Route path="/exercises/:id" element={<Exercise key={pathname} />} />
         <Route path="/progress" element={<Progress />} />
+        <Route path="/recovery" element={<Recovery />} />
         <Route path="/coach" element={<Coach />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

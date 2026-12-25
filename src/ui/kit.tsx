@@ -91,7 +91,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     const fit = () => {
       const sheet = ref.current, keyboard = view.scale === 1 && window.innerHeight - view.height > 100
       if (!sheet || (!keyboard && !open)) return
-      sheet.style.maxHeight = keyboard ? `${view.height - 8}px` : ''
+      sheet.style.maxHeight = keyboard ? `calc(${view.height - 8}px - env(safe-area-inset-top))` : ''
       sheet.style.marginBottom = keyboard ? `${window.innerHeight - view.height - view.offsetTop}px` : ''
       if (!keyboard) window.scrollTo(0, scrolled) // iOS leaves the page where the keyboard pushed it
       open = keyboard

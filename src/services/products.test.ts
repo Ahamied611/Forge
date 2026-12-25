@@ -58,10 +58,20 @@ describe('online search', () => {
   })
   it('uses the search service, and never lets typed symbols act as query commands', async () => {
     const net = vi.fn(reply({ hits: [] }))
-    await searchProducts('Reese\'s "PB" AND (cups) brands:*', net)
+    await searchProducts('Reese\'s "PB" AND (cups) brands:*', net, 8000, null)
     const url = new URL(String(net.mock.calls[0]![0]))
     expect(url.origin + url.pathname).toBe('https://search.openfoodfacts.org/search')
-    expect(url.searchParams.get('q')).toBe("reese's pb and cups brands")
+    expect(url.searchParams.get('q')).toBe("reese's pb and cups brands*")
+  })
+  it('looks for products sold in this country first, and everywhere when there are none', async () => {
+    const net = vi.fn(async (url: unknown) => new Response(JSON.stringify({ hits: String(url).includes('countries') ? [] : [{ code: CODE, ...product.product }] })))
+    expect(await searchProducts('coke', net as unknown as typeof fetch, 8000, 'US')).toMatchObject({ foods: [{ name: 'Spread' }] })
+    expect(net.mock.calls.map(([u]) => new URL(String(u)).searchParams.get('q'))).toEqual(['coke* countries:"en:united-states"', 'coke*'])
+  })
+  it('puts products people scan often first, and leaves out ones with known data errors', async () => {
+    const hit = (product_name: string, code: string, more = {}) => ({ code, product_name, nutriments: { 'energy-kcal_100g': 40 }, ...more })
+    const r = await searchProducts('coke', reply({ hits: [hit('Rare', '11111111'), hit('Wrong', '22222222', { data_quality_errors_tags: ['en:energy-value-in-kcal-does-not-match'] }), hit('Popular', '33333333', { unique_scans_n: 400 })] }))
+    expect(r).toMatchObject({ foods: [{ name: 'Popular' }, { name: 'Rare' }] })
   })
   it('does not ask when nothing searchable was typed', async () => {
     const net = vi.fn(reply({ hits: [] }))
@@ -89,7 +99,7 @@ describe('search while typing', () => {
     expect(await a).toBeNull()
     expect(await b).toMatchObject({ status: 'ok', foods: [{ name: 'Spread' }] })
     expect(net).toHaveBeenCalledTimes(1)
-    expect(new URL(String(net.mock.calls[0]![0])).searchParams.get('q')).toBe('peanut butter')
+    expect(new URL(String(net.mock.calls[0]![0])).searchParams.get('q')).toMatch(/^peanut butter\*/)
   })
   it('does not ask again for words it already looked up', async () => {
     const net = calls()

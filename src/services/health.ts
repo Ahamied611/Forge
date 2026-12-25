@@ -38,6 +38,20 @@ export async function readHealth(now = new Date()): Promise<HealthToday> {
   return { steps, sleepMinutes: sleep, restingHr }
 }
 
+export interface HealthDay { date: string; steps: number | null; sleepMinutes: number | null }
+/** The last seven days, oldest first. A night belongs to the day it ends on. */
+export async function readWeek(now = new Date()): Promise<HealthDay[]> {
+  const at = (offset: number, hour = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour)
+  const [steps, sleep] = await Promise.all([
+    known(Health.queryAggregated({ dataType: 'steps', startDate: at(-6).toISOString(), endDate: now.toISOString(), bucket: 'day', aggregation: 'sum' }).then((r) => new Map(r.samples.map((s) => [localDate(new Date(s.startDate)), Math.round(s.value)])))),
+    known(Health.readSamples({ dataType: 'sleep', startDate: at(-7, 18).toISOString(), endDate: now.toISOString(), limit: 3000 }).then((r) => r.samples)),
+  ])
+  return Array.from({ length: 7 }, (_, i) => i - 6).map((d) => {
+    const date = localDate(at(d)), from = at(d - 1, 18).getTime(), to = at(d, 14).getTime()
+    return { date, steps: steps?.get(date) ?? null, sleepMinutes: sleep && sleepMinutes(sleep.filter((s) => Date.parse(s.startDate) >= from && Date.parse(s.startDate) < to)) }
+  })
+}
+
 export async function importWeights(db: ForgeDB, now = new Date()) {
   const { samples } = await Health.readSamples({ dataType: 'weight', startDate: new Date(now.getTime() - 90 * 86_400_000).toISOString(), endDate: now.toISOString(), limit: 500 })
   await addHealthWeights(db, samples.flatMap((s) => (s.platformId ? [{ key: s.platformId, kg: s.value, at: s.startDate }] : [])))

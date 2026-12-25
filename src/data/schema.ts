@@ -15,8 +15,10 @@ const row = <S extends z.ZodRawShape>(shape: S) =>
 
 const muscles = z.array(z.enum(MUSCLES)).default([])
 const convention = z.enum(LOAD_CONVENTIONS)
-const verification = z.enum(['database', 'manual', 'estimated'])
-const source = z.enum(['open_food_facts', 'manual', 'estimated', 'recipe'])
+const verification = z.enum(['verified', 'database', 'manual', 'estimated'])
+/** Only official USDA values may be called verified. */
+const honest = [(f: { source: string; verification: string }) => f.verification !== 'verified' || f.source === 'usda', 'Only USDA values can be marked verified'] as const
+const source = z.enum(['usda', 'open_food_facts', 'manual', 'estimated', 'recipe'])
 export const COLOR_SCHEMES = ['aqua', 'ember', 'cobalt', 'mono', 'lime'] as const
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const
 const meal = z.enum(MEALS)
@@ -64,13 +66,13 @@ export const schemas = {
     name: name.max(300), brand: text, barcode: opt(z.string().regex(/^\d{8,14}$/)), source, verification, basis: z.enum(['per_100g', 'per_100ml', 'per_serving']), ...foodNutrition,
     serving_name: text, serving_g: opt(z.number().positive().max(99999)), serving_ml: opt(z.number().positive().max(99999)), ingredients: opt(z.string()), source_url: text, fetched_at: opt(ts),
     database_values: opt(z.record(z.string(), z.number().nullable())), is_favorite: z.boolean().default(false),
-  }),
+  }).refine(...honest),
   recipes: row({ name, servings: z.number().positive().max(999), notes: text, is_favorite: z.boolean().default(false) }),
   recipe_ingredients: row({ recipe_id: id, food_id: id, position: z.number().int(), quantity: z.number().positive().max(100000), unit }),
   diary_entries: row({
     local_date: date, meal, food_id: opt(id), recipe_id: opt(id), name: name.max(300), brand: text, source, verification,
     quantity: z.number().positive().max(100000), unit, ...nutrition, logged_at: ts,
-  }),
+  }).refine(...honest),
   water_entries: row({ local_date: date, ml: int(1, 10000), logged_at: ts }),
   body_entries: row({ kind: z.enum(['weight', 'body_fat', 'waist', 'chest', 'arm', 'thigh', 'custom']), label: text, value: z.number().positive().lt(1000), local_date: date, measured_at: ts, note: text })
     .refine((b) => b.kind !== 'body_fat' || b.value < 80, 'Body fat must be a percentage below 80').refine((b) => b.kind !== 'custom' || b.label, 'Name the measurement'),

@@ -1,4 +1,6 @@
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import * as repo from '../data/repo.ts'
 import { formatDate, localDate } from '../domain/dates.ts'
 import { stepEnergy, type StepEnergy } from '../domain/steps.ts'
@@ -23,8 +25,10 @@ export function HealthSettings() {
   )
 }
 
+export const sleepText = (minutes: number) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+
 /** Runs now and each time the app comes back to the front. */
-function useOnOpen(work: () => void, deps: unknown[]) {
+export function useOnOpen(work: () => void, deps: unknown[]) {
   useEffect(() => {
     const run = () => { if (!document.hidden) work() }
     run()
@@ -61,13 +65,13 @@ export function HealthCard() {
   if (!data) return null
   const { steps, sleepMinutes: sleep, restingHr: hr } = data
   return (
-    <Card title="Recovery">
+    <Link to="/recovery" className="block rounded-card"><Card title="Recovery" action={<ArrowRight size={18} strokeWidth={1.5} className="text-soft" aria-hidden />}>
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Steps" value={steps === null ? '-' : formatNumber(steps, 0)} />
-        <Stat label="Sleep" value={sleep === null ? '-' : `${Math.floor(sleep / 60)}h ${sleep % 60}m`} />
+        <Stat label="Sleep" value={sleep === null ? '-' : sleepText(sleep)} />
         <Stat label="Resting HR" value={hr?.bpm ?? '-'} unit={hr ? 'bpm' : undefined} note={hr && hr.date !== localDate() ? formatDate(hr.date) : undefined} />
       </div>
       {steps === null && sleep === null && !hr && <p className="mt-3 text-sm text-soft">Apple Health has nothing for FORGE to read yet. Check access in Settings here.</p>}
-    </Card>
+    </Card></Link>
   )
 }

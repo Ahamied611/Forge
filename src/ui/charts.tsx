@@ -41,9 +41,9 @@ export function TrendChart({ data, unit, label, trendName, digits }: { data: Poi
 }
 
 /** Totals per period. The latest period carries the accent. */
-export function BarsChart({ data, unit, label, digits = 0 }: { data: { date: string; value: number }[]; unit: string; label: string; digits?: number }) {
+export function BarsChart({ data, unit, label, digits = 0 }: { data: { date: string; value: number | null }[]; unit: string; label: string; digits?: number }) {
   return (
-    <div role="img" aria-label={`${label}. ${data.map((d) => `${formatDate(d.date)}: ${formatNumber(d.value, digits)} ${unit}`).join('. ')}`} className="lift h-44 w-full">
+    <div role="img" aria-label={`${label}. ${data.map((d) => `${formatDate(d.date)}: ${d.value === null ? 'no data' : `${formatNumber(d.value, digits)} ${unit}`}`).join('. ')}`} className="lift h-44 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data.map((d, i) => ({ ...d, fill: i === data.length - 1 ? 'var(--color-accent-ink)' : 'var(--color-mute)' }))} margin={{ top: 8, right: 14, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />

@@ -1,10 +1,11 @@
-import { ChefHat, Plus, ScanBarcode, Star } from 'lucide-react'
+import { BadgeCheck, ChefHat, Plus, ScanBarcode, Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import * as repo from '../data/repo.ts'
 import { MEALS, type Draft, type Meal, type Row } from '../data/schema.ts'
 import { NUTRIENTS, scaleFood, unitsFor, type FoodFacts, type FoodUnit, type Nutrient, type ProductFood } from '../domain/nutrition.ts'
 import { formatNumber, parseNumber } from '../domain/units.ts'
 import { lookupBarcode, searchAsTyped, type Lookup } from '../services/products.ts'
+import { searchVerified, type ReferenceFood } from '../services/usda.ts'
 import { PREVIEW } from '../services/session.ts'
 import { useForge, useLive } from './context.tsx'
 import { Button, Card, Empty, Field, IconButton, Segmented, Select, Sheet, Tag } from './kit.tsx'
@@ -15,10 +16,15 @@ export const NUTRIENT_NAMES: Record<Nutrient, string> = { kcal: 'Energy', protei
 const BASIS = { per_100g: 'per 100 g', per_100ml: 'per 100 ml', per_serving: 'per serving' }
 const UNIT_NAMES: Record<FoodUnit, string> = { g: 'g', ml: 'ml', serving: 'Servings' }
 
+/** The one mark for official values. Nothing crowd-sourced or typed in by hand gets it. */
+export const Verified = () => <span className="inline-flex items-center gap-1 text-sm text-accent-ink"><BadgeCheck size={16} strokeWidth={1.75} aria-hidden />Verified</span>
+
 /** Where the numbers come from, so database values, own entries and estimates are never confused. */
 export function Quality({ source, verification }: Pick<repo.Food, 'source' | 'verification'>) {
+  if (verification === 'verified') return <Verified />
   if (verification === 'estimated') return <Tag tone="amber">Estimate</Tag>
-  if (source === 'open_food_facts') return verification === 'database' ? <Tag tone="accent">Open Food Facts</Tag> : <Tag>Corrected by you</Tag>
+  if (source === 'usda') return <Tag>Corrected by you</Tag>
+  if (source === 'open_food_facts') return verification === 'database' ? <Tag tone="amber">Not verified</Tag> : <Tag>Corrected by you</Tag>
   return <Tag>{source === 'recipe' ? 'Your recipe' : 'Entered by you'}</Tag>
 }
 
@@ -46,7 +52,7 @@ export function FoodSheet({ meal: initial, date, scan, onClose }: { meal: Meal; 
   const logged = () => { toast(`Added to ${MEAL_NAMES[meal].toLowerCase()}`); onClose() }
   return (
     <Sheet title={title} onClose={onClose}>
-      {view.at === 'list' && <FoodList onOpen={setView} onProduct={pick} />}
+      {view.at === 'list' && <FoodList onOpen={setView} onProduct={pick} onVerified={(f) => attempt(repo.saveReferenceFood(db, f).then((x) => setView({ at: 'food', id: x.id })))} />}
       {view.at === 'scan' && (busy ? <p role="status" className="py-10 text-center text-soft">Looking up the product</p> : <Scanner onCode={look} />)}
       {view.at === 'missed' && (
         <div className="grid gap-4">
@@ -62,7 +68,8 @@ export function FoodSheet({ meal: initial, date, scan, onClose }: { meal: Meal; 
   )
 }
 
-function FoodList({ onOpen, onProduct }: { onOpen: (v: View) => void; onProduct: (p: ProductFood) => void }) {
+const FEW = 6
+function FoodList({ onOpen, onProduct, onVerified }: { onOpen: (v: View) => void; onProduct: (p: ProductFood) => void; onVerified: (f: ReferenceFood) => void }) {
   const { db, attempt } = useForge()
   const [q, setQ] = useState('')
   const [online, setOnline] = useState<ProductFood[] | 'busy' | 'unavailable' | null>(null)
@@ -71,6 +78,13 @@ function FoodList({ onOpen, onProduct }: { onOpen: (v: View) => void; onProduct:
   const recipes = useLive(async (d) => (await d.recipes.toArray()).filter((r) => !r.deleted_at)) ?? []
   const text = q.trim().toLowerCase(), hit = (s: string | null) => !!s?.toLowerCase().includes(text)
   const mine = text ? foods.filter((f) => hit(f.name) || hit(f.brand)) : [...new Map([...foods.filter((f) => f.is_favorite), ...recent].map((f) => [f.id, f])).values()]
+  const [official, setOfficial] = useState<{ for: string; foods: ReferenceFood[] } | null>(null), [all, setAll] = useState<string | null>(null)
+  useEffect(() => {
+    if (text.length < 2) return setOfficial(null)
+    let current = true
+    searchVerified(text).then((foods) => { if (current) setOfficial({ for: text, foods }) }, (e) => { console.warn('The USDA list could not be read', e); if (current) setOfficial(null) })
+    return () => { current = false }
+  }, [text])
   const [tries, setTries] = useState(0), searchable = text.length >= 3
   useEffect(() => {
     if (!searchable) return setOnline(null)
@@ -95,13 +109,16 @@ function FoodList({ onOpen, onProduct }: { onOpen: (v: View) => void; onProduct:
       {recipes.filter((r) => !text || hit(r.name)).map((r) => <button key={r.id} type="button" className={line} onClick={() => onOpen({ at: 'recipe', id: r.id })}><span className="flex-1">{r.name}</span><span className="text-sm text-mute">Recipe</span></button>)}
       {mine.map((f) => (
         <div key={f.id} className="flex items-center border-t border-line first:border-0">
-          <button type="button" className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left" onClick={() => onOpen({ at: 'food', id: f.id })}><span className="min-w-0 flex-1"><span className="block truncate">{f.name}</span><span className="block truncate text-sm text-mute">{f.brand ?? (f.source === 'open_food_facts' ? 'Open Food Facts' : 'Your food')}</span></span>{energy(f)}</button>
+          <button type="button" className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left" onClick={() => onOpen({ at: 'food', id: f.id })}><span className="min-w-0 flex-1"><span className="block truncate">{f.name}</span><span className="block truncate text-sm text-mute">{f.brand ?? (f.source === 'open_food_facts' ? 'Open Food Facts' : f.source === 'usda' ? 'USDA' : 'Your food')}</span><Quality {...f} /></span>{energy(f)}</button>
           <IconButton label={f.is_favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={f.is_favorite} onClick={() => attempt(repo.patch(db, 'foods', f.id, { is_favorite: !f.is_favorite }))}><Star size={18} strokeWidth={1.5} className={f.is_favorite ? 'fill-accent-ink text-accent-ink' : ''} /></IconButton>
         </div>))}
       {mine.length === 0 && <Empty>{text ? 'None of your saved foods match.' : 'Foods you log show up here for one-tap logging.'}</Empty>}
+      {official && official.foods.length > 0 && <><h3 className="mt-5 mb-1 text-sm text-mute">Verified by the USDA</h3>
+        {(all === text ? official.foods : official.foods.slice(0, FEW)).map((f) => <button key={f.fdc_id} type="button" className={line} onClick={() => onVerified(f)}><span className="min-w-0 flex-1"><span className="line-clamp-2">{f.name}</span><Verified /></span>{energy(f)}</button>)}
+        {all !== text && official.foods.length > FEW && <Button className="mt-1 w-full" onClick={() => setAll(text)}>Show {official.foods.length - FEW} more verified foods</Button>}</>}
       {online === 'busy' && <p role="status" className="py-4 text-soft">Searching Open Food Facts</p>}
       {online === 'unavailable' && <p className="py-4 text-amber">{PREVIEW ? 'This design preview cannot contact Open Food Facts; the installed app can.' : 'Open Food Facts could not be reached.'} Your own foods still work. {!PREVIEW && <button type="button" className="min-h-11 px-1 underline underline-offset-4" onClick={() => setTries(tries + 1)}>Try again</button>}</p>}
-      {Array.isArray(online) && <><h3 className="mt-5 mb-1 text-sm text-mute">Open Food Facts</h3>{online.length === 0 && <Empty>No products matched.</Empty>}{online.map((p) => <button key={p.barcode} type="button" className={line} onClick={() => onProduct(p)}><span className="min-w-0 flex-1"><span className="block truncate">{p.name}</span><span className="block truncate text-sm text-mute">{p.brand ?? 'No brand stated'}</span></span>{energy(p)}</button>)}</>}
+      {Array.isArray(online) && <><h3 className="mt-5 mb-1 text-sm text-mute">Open Food Facts</h3><p className="mb-2 text-sm text-soft">Brand products typed in by volunteers. Compare them with the label.</p>{online.length === 0 && <Empty>No products matched.</Empty>}{online.map((p) => <button key={p.barcode} type="button" className={line} onClick={() => onProduct(p)}><span className="min-w-0 flex-1"><span className="block truncate">{p.name}</span><span className="block truncate text-sm text-mute">{p.brand ?? 'No brand stated'}</span><Quality {...p} /></span>{energy(p)}</button>)}</>}
     </>
   )
 }
@@ -144,6 +161,7 @@ const Preview = ({ values }: { values: Record<Nutrient, number | null> | null })
 )
 const MealSelect = ({ meal, setMeal }: { meal: Meal; setMeal: (m: Meal) => void }) => <Select label="Meal" value={meal} onChange={(m) => setMeal(m as Meal)} options={MEALS.map((m) => [m, MEAL_NAMES[m]])} />
 
+const SOURCE_NOTE: Partial<Record<repo.Food['verification'], string>> = { verified: 'Official USDA values', database: 'Open Food Facts, entered by volunteers' }
 interface LogProps<T> { id: string; meal: Meal; setMeal: (m: Meal) => void; date: string; onEdit: (x: T) => void; onLogged: () => void }
 function LogFood(p: LogProps<repo.Food>) {
   const food = useLive((d) => d.foods.get(p.id), [p.id])
@@ -161,7 +179,7 @@ function LogFoodForm({ food, meal, setMeal, date, onEdit, onLogged }: LogProps<r
   const log = async () => { setBusy(true); const ok = await attempt(repo.logFood(db, { id: entryId, foodId: food.id, quantity: q!, unit, meal, date })); setBusy(false); if (ok) onLogged() }
   return (
     <div className="grid gap-4">
-      <div><h3 className="text-xl font-medium">{food.name}</h3>{food.brand && <p className="text-soft">{food.brand}</p>}<div className="mt-1 flex items-center justify-between"><Quality {...food} /><button type="button" className="min-h-11 px-2 text-sm text-soft underline underline-offset-4" onClick={() => onEdit(food)}>Correct values</button></div></div>
+      <div><h3 className="text-xl font-medium">{food.name}</h3>{food.brand && <p className="text-soft">{food.brand}</p>}<div className="mt-1 flex items-center justify-between"><span className="grid"><Quality {...food} />{SOURCE_NOTE[food.verification] && <span className="text-sm text-mute">{SOURCE_NOTE[food.verification]}</span>}</span><button type="button" className="min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4" onClick={() => onEdit(food)}>Correct values</button></div></div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Amount" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} error={text.trim() && !values ? 'Enter an amount above zero' : undefined} />
         <Select label="Unit" value={unit} onChange={(u) => { setUnit(u as FoodUnit); setText(u === 'serving' ? '1' : '100') }} options={units.map((u) => [u, u === 'serving' && (food.serving_name || food.serving_g || food.serving_ml) ? `${UNIT_NAMES[u]} (${food.serving_name ?? `${food.serving_g ?? food.serving_ml} ${food.serving_g ? 'g' : 'ml'}`})` : UNIT_NAMES[u]])} />
