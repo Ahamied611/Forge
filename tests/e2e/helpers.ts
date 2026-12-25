@@ -7,6 +7,16 @@ export async function open(page: Page) {
 }
 export const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click()
 
+export async function startEmpty(page: Page) {
+  await page.getByRole('button', { name: 'Start a workout' }).click()
+  await page.getByRole('button', { name: 'Empty workout' }).click()
+}
+export async function newRoutine(page: Page) {
+  await tab(page, 'Train')
+  await page.getByRole('link', { name: 'Routines' }).click()
+  await page.getByRole('button', { name: 'New routine' }).click()
+}
+
 export async function addExercise(page: Page, name: string) {
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByPlaceholder('Search exercises').fill(name)
@@ -21,7 +31,7 @@ export async function logSet(page: Page, n: number, weight: string, reps: string
 }
 export async function workout(page: Page, sets: [string, string][], rir = '2') {
   await tab(page, 'Train')
-  await page.getByRole('button', { name: 'Start empty workout' }).click()
+  await startEmpty(page)
   await addExercise(page, 'Bench Press')
   for (const [i, [w, r]] of sets.entries()) await logSet(page, i + 1, w, r, rir)
   await page.getByRole('button', { name: 'Finish' }).click()

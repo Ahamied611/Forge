@@ -13,7 +13,7 @@ import { Onboarding } from './pages/Onboarding.tsx'
 import { Progress } from './pages/Progress.tsx'
 import { Routine } from './pages/Routine.tsx'
 import { Settings } from './pages/Settings.tsx'
-import { Train } from './pages/Train.tsx'
+import { Routines, Train } from './pages/Train.tsx'
 import { Workout } from './pages/Workout.tsx'
 import { WorkoutDetail } from './pages/WorkoutDetail.tsx'
 import { supabaseCoach } from './services/coach.ts'
@@ -98,6 +98,7 @@ function Shell() {
         <Route path="/" element={<Home />} />
         <Route path="/nutrition" element={<Nutrition />} />
         <Route path="/train" element={<Train />} />
+        <Route path="/train/routines" element={<Routines />} />
         <Route path="/workout" element={<ActiveWorkout />} />
         <Route path="/workouts/:id" element={<WorkoutDetail />} />
         <Route path="/routines/:id" element={<Routine />} />

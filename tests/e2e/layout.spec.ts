@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addExercise, open, tab, workout } from './helpers.ts'
+import { addExercise, newRoutine, open, startEmpty, tab, workout } from './helpers.ts'
 
 for (const width of [320, 393, 430]) test(`no screen scrolls sideways and controls are large enough at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 852 })
@@ -17,7 +17,9 @@ for (const width of [320, 393, 430]) test(`no screen scrolls sideways and contro
   }
   for (const name of ['Home', 'Nutrition', 'Train', 'Progress', 'Coach']) { await tab(page, name); await page.waitForTimeout(150); await check(name) }
   await tab(page, 'Train')
-  await page.getByRole('button', { name: 'Start empty workout' }).click()
+  await page.getByRole('link', { name: 'Routines' }).click()
+  await check('Routines')
+  await startEmpty(page)
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByPlaceholder('Search exercises').fill('Bench Press')
   await page.getByRole('button', { name: /^Bench Press/ }).first().click()
@@ -32,8 +34,7 @@ for (const width of [320, 393, 430]) test(`no screen scrolls sideways and contro
 test('a routine with many long exercise names does not widen the page', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 852 })
   await open(page)
-  await tab(page, 'Train')
-  await page.getByRole('button', { name: 'New routine' }).click()
+  await newRoutine(page)
   await page.getByLabel('Routine name').fill('A routine with quite a long name for a phone')
   for (const name of ['Incline Dumbbell Press', 'Overhead Triceps Extension', 'Dumbbell Romanian Deadlift', 'Bulgarian Split Squat']) await addExercise(page, name)
   await page.getByRole('button', { name: 'Save routine' }).click()

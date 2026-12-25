@@ -6,8 +6,8 @@ Prototype, 25 December 2026. Tests were written first, seen failing, then made t
 |---|---|---|---|
 | Calculations, storage, services, components | 153 | 153 | 0 |
 | Database, security and sync on a real local Postgres | 50 | 50 | 0 |
-| Complete journeys in Chromium (iPhone size and desktop) | 20 | 20 | 0 |
-| **Total** | **223** | **223** | **0** |
+| Complete journeys in Chromium (iPhone size and desktop) | 21 | 21 | 0 |
+| **Total** | **224** | **224** | **0** |
 
 The database suite includes all 15 acceptance checks from the specification: `tests/integration/acceptance.test.ts`.
 
@@ -25,6 +25,7 @@ The database suite includes all 15 acceptance checks from the specification: `te
 
 - **Unit storage test:** it pinned four decimals, which was the cause of the 61.24 kg fault. It now requires six.
 - **Set, search and unit-switch journeys:** selectors became more specific because two elements carried the same text. What they check is unchanged.
+- **Train journeys:** Train is now a workout log with routines on their own tab, so the shared steps that start a workout or open the routine editor take one more tap. What they check is unchanged.
 
 ## Checked by hand
 

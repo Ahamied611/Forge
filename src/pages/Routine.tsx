@@ -36,7 +36,7 @@ function Editor({ t, programs, items: initial }: { t?: Row<'workout_templates'>;
   const move = (at: number, by: number) => { const next = [...items]; [next[at], next[at + by]] = [next[at + by], next[at]]; setItems(next) }
   const ok = name.trim() && items.length > 0 && !items.some(problem)
   const save = () => attempt(repo.saveRoutine(db, { ...t, name: name.trim(), weekday: weekday === '' ? null : Number(weekday) }, program,
-    items.map((i) => ({ exercise_id: i.exercise_id, target_sets: int(i.sets, 20)!, rep_min: int(i.min, 100), rep_max: int(i.max, 100), rest_seconds: i.rest ? int(i.rest, 3600) : null, target_weight_kg: i.weight ? parseWeight(i.weight, unit) : null, notes: i.notes }))).then(() => go('/train', { replace: true })))
+    items.map((i) => ({ exercise_id: i.exercise_id, target_sets: int(i.sets, 20)!, rep_min: int(i.min, 100), rep_max: int(i.max, 100), rest_seconds: i.rest ? int(i.rest, 3600) : null, target_weight_kg: i.weight ? parseWeight(i.weight, unit) : null, notes: i.notes }))).then(() => go('/train/routines', { replace: true })))
   const pick = async (id: string) => {
     const e = (await repo.listExercises(db)).find((x) => x.id === id)!
     setItems([...items, { key: crypto.randomUUID(), exercise_id: id, name: e.name, sets: String(e.target_sets ?? 3), min: String(e.rep_min ?? 8), max: String(e.rep_max ?? 12), rest: String(e.rest_seconds ?? 90), weight: '', notes: null }])
@@ -63,7 +63,7 @@ function Editor({ t, programs, items: initial }: { t?: Row<'workout_templates'>;
         {t && <Button variant="danger" onClick={() => setOpen('delete')}>Delete routine</Button>}
       </div>
       {open === 'add' && <ExercisePicker onClose={() => setOpen(null)} onPick={(id) => attempt(pick(id))} />}
-      {open === 'delete' && <Confirm danger title="Delete this routine?" action="Delete" onClose={() => setOpen(null)} onConfirm={async () => { if (await attempt(repo.remove(db, 'workout_templates', t!.id))) go('/train', { replace: true }) }} body={<p>Workouts you did with it stay in your history.</p>} />}
+      {open === 'delete' && <Confirm danger title="Delete this routine?" action="Delete" onClose={() => setOpen(null)} onConfirm={async () => { if (await attempt(repo.remove(db, 'workout_templates', t!.id))) go('/train/routines', { replace: true }) }} body={<p>Workouts you did with it stay in your history.</p>} />}
     </Page>
   )
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addExercise, logSet, open, tab, workout } from './helpers.ts'
+import { addExercise, logSet, newRoutine, open, startEmpty, tab, workout } from './helpers.ts'
 
 test('log a workout and find every set in the exercise history', async ({ page }) => {
   await open(page)
@@ -14,7 +14,7 @@ test('log a workout and find every set in the exercise history', async ({ page }
 test('the active workout survives a refresh, leaving the page and going offline', async ({ page, context }) => {
   await open(page)
   await tab(page, 'Train')
-  await page.getByRole('button', { name: 'Start empty workout' }).click()
+  await startEmpty(page)
   await addExercise(page, 'Squat')
   await logSet(page, 1, '225', '5')
   await page.getByLabel('Set 2 weight in lb').fill('230') // typed but not ticked
@@ -36,7 +36,7 @@ test('shows the last session while logging the next one, and a record afterwards
   await open(page)
   await workout(page, [['135', '10'], ['135', '10'], ['135', '9']])
   await tab(page, 'Train')
-  await page.getByRole('button', { name: 'Start empty workout' }).click()
+  await startEmpty(page)
   await addExercise(page, 'Bench Press')
   await expect(page.getByText('135 x 10').first()).toBeVisible()
   await expect(page.getByText('135 x 9')).toBeVisible()
@@ -66,8 +66,7 @@ test('switching units converts the display and keeps the record', async ({ page 
 
 test('build a routine, start it, and correct a past workout', async ({ page }) => {
   await open(page)
-  await tab(page, 'Train')
-  await page.getByRole('button', { name: 'New routine' }).click()
+  await newRoutine(page)
   await page.getByLabel('Routine name').fill('Push day')
   await addExercise(page, 'Overhead Press')
   await page.getByRole('button', { name: 'Save routine' }).click()
@@ -81,4 +80,17 @@ test('build a routine, start it, and correct a past workout', async ({ page }) =
   await page.getByLabel('Set 1 reps', { exact: true }).blur()
   await page.reload()
   await expect(page.getByLabel('Set 1 reps', { exact: true })).toHaveValue('7')
+})
+
+test('Train opens on a log of finished workouts, grouped by month, with sets per exercise', async ({ page }) => {
+  await open(page)
+  await tab(page, 'Train')
+  await expect(page.getByText('Your finished workouts are listed here')).toBeVisible()
+  await workout(page, [['135', '10'], ['135', '9']])
+  const month = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'America/New_York' })
+  const section = page.getByRole('region', { name: month })
+  await expect(section.getByText('1 workout', { exact: true })).toBeVisible()
+  await expect(section.getByRole('link', { name: /Workout/ })).toContainText('2x Bench Press')
+  await page.getByRole('button', { name: 'Calendar' }).click()
+  await expect(page.getByRole('dialog').getByRole('listitem', { name: /trained/ })).toHaveCount(1)
 })

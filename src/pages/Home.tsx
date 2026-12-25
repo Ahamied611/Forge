@@ -66,7 +66,7 @@ export function Home() {
           </Card>
           <Card title={!trained && next?.weekday === new Date().getDay() ? 'Today' : 'Next workout'}>
             {next ? <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="truncate text-lg">{next.name}</p><p className="text-sm text-mute">{trained ? 'You already trained today' : lastByRoutine(next.id) ? `Last done ${formatDate(lastByRoutine(next.id).slice(0, 10))}` : 'Not done yet'}</p></div><Button variant={trained ? 'secondary' : 'primary'} onClick={() => start({ templateId: next.id })}>Start</Button></div>
-              : <Empty action={<Button onClick={() => go('/train')}>Open Train</Button>}>No routine yet. Build one, or start an empty workout and save it afterwards.</Empty>}
+              : <Empty action={<Button onClick={() => go('/train/routines')}>Open routines</Button>}>No routine yet. Build one, or start an empty workout and save it afterwards.</Empty>}
           </Card>
           {tip && <Card title={tip.exercise_name} action={<Link to="/coach" className="flex min-h-10 items-center gap-1 text-sm text-soft">Coach<ArrowRight size={16} strokeWidth={1.5} /></Link>}>
             <p className="num text-lg">{tip.target_weight_kg === null ? 'Body weight' : formatWeight(tip.target_weight_kg, unit)} x {tip.target_reps.join(', ')}</p><p className="mt-1 text-soft">{tip.explanation}</p></Card>}
