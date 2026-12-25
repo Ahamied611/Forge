@@ -27,10 +27,10 @@ export const Card = ({ title, action, children, className }: { title?: ReactNode
 export function Field({ label, hint, error, className, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string }) {
   const id = useId()
   return (
-    <div className={className}>
+    <div className={cx('min-w-0', className)}>
       <label htmlFor={id} className="mb-1.5 block text-sm text-soft">{label}</label>
       <input id={id} autoComplete="off" {...p} aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${id}-d` : undefined}
-        className="h-12 w-full rounded-control border border-line bg-panel px-3 text-ink aria-invalid:border-red" />
+        className="h-12 w-full min-w-0 rounded-control [&[type=date]]:appearance-none border border-line bg-panel px-3 text-ink aria-invalid:border-red" />
       {(error || hint) && <p id={`${id}-d`} className={cx('mt-1.5 text-sm', error ? 'text-red' : 'text-mute')}>{error || hint}</p>}
     </div>
   )
