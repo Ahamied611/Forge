@@ -22,6 +22,7 @@ The database suite includes all 15 acceptance checks from the specification: `te
 | Correcting a drink measured per serving turned its milliliters into grams | The form keeps the unit, with a regression test |
 | The page behind an open sheet could scroll | The page is locked while a sheet is open, with a regression test |
 | With the keyboard up, dragging a sheet's title moved the page behind | Only the lists inside a sheet accept drags. Checked in the iPhone simulator; Chromium has no such keyboard, so there is no automatic test |
+| The camera screens had no visible frame, light button background or shutter, because the theme has no plain white or black | Both colors added. Seen in a screenshot with a stand-in camera |
 | With the page locked, iOS placed a sheet behind the keyboard | The sheet is measured from the root height, with a regression test. Found in the iPhone simulator |
 | Long exercise names widened the page on phones | Fixed, with a regression test |
 

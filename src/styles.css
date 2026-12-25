@@ -5,6 +5,7 @@
 /* Design tokens. Every colour, radius and font in the app comes from here. */
 @theme {
   --color-*: initial;
+  --color-white: #ffffff; --color-black: #000000; /* only for controls drawn over the camera */
   --color-bg: #000000;
   --color-panel: #0e0e10;
   --color-card: #1c1c1e;
