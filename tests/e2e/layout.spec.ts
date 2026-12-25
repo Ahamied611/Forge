@@ -69,3 +69,33 @@ test('animations end by themselves, and are off for people who reduce motion', a
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await visit()).toEqual([0, 0, 0, 0])
 })
+
+test('a sheet stays fully in view above the phone keyboard', async ({ page }) => {
+  // Desktop browsers have no on-screen keyboard, so the test reports the smaller visible area the way iOS does.
+  await page.addInitScript(() => {
+    const view = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, scale: 1 })
+    Object.defineProperty(window, 'visualViewport', { value: view })
+    Object.assign(window, { keyboard: (height: number, offsetTop = 0) => { Object.assign(view, { height: innerHeight - height, offsetTop }); view.dispatchEvent(new Event('resize')) } })
+  })
+  await page.route(/search\.openfoodfacts\.org/, (r) => r.fulfill({ json: { hits: Array.from({ length: 20 }, (_, i) => ({ code: `30176204220${10 + i}`, product_name: `Test yogurt ${i}`, nutriments: { 'energy-kcal_100g': 97 } })) } }))
+  await open(page)
+  await tab(page, 'Nutrition')
+  await page.getByRole('button', { name: 'Add to Breakfast' }).click()
+  const sheet = page.getByRole('dialog'), search = page.getByPlaceholder('Search foods')
+  // Safari gives a "flex: 1" body no height inside a sheet that sizes to its content. Chromium does not show that fault, so the rule itself is checked.
+  expect(await search.evaluate((el) => getComputedStyle(el.closest('form')!.parentElement!).flexBasis)).toBe('auto')
+  await search.fill('yogurt')
+  await expect(page.getByRole('button', { name: /Test yogurt 0/ })).toBeVisible()
+  const { height } = page.viewportSize()!
+  for (const [keyboard, pan] of [[340, 0], [340, 120]] as const) {
+    await page.evaluate(([k, p]) => (window as any).keyboard(k, p), [keyboard, pan])
+    await expect(async () => {
+      const box = (await sheet.boundingBox())!, field = (await search.boundingBox())!
+      expect(box.y).toBeGreaterThanOrEqual(pan)
+      expect(Math.round(box.y + box.height)).toBeLessThanOrEqual(height - keyboard + pan)
+      expect(field.y).toBeGreaterThan(box.y)
+    }).toPass({ timeout: 3000 })
+  }
+  await page.evaluate(() => (window as any).keyboard(0))
+  await expect.poll(async () => { const b = (await sheet.boundingBox())!; return Math.round(b.y + b.height) }).toBe(height)
+})
