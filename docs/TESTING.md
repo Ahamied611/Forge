@@ -1,0 +1,54 @@
+# Testing report
+
+Prototype, 25 December 2026. Tests were written first, seen failing, then made to pass. No test has been skipped, disabled or deleted.
+
+| Suite | Tests | Passed | Failed |
+|---|---|---|---|
+| Calculations, storage, services, components | 153 | 153 | 0 |
+| Database, security and sync on a real local Postgres | 50 | 50 | 0 |
+| Complete journeys in Chromium (iPhone size and desktop) | 20 | 20 | 0 |
+| **Total** | **223** | **223** | **0** |
+
+The database suite includes all 15 acceptance checks from the specification: `tests/integration/acceptance.test.ts`.
+
+## Faults the tests found
+
+| Fault | Fix |
+|---|---|
+| A number typed just before closing the app could be lost (about 1 run in 6 under load) | Typed values are noted synchronously and restored. 24 of 24 repeats pass |
+| 135 lb came back as 61.24 kg instead of 61.23 kg | Weights are stored to six decimals |
+| An accepted recommendation did not show until reload | Live queries now track every table they read |
+| Starting a workout could return to the Train page | The workout screen reads its own state |
+| Long exercise names widened the page on phones | Fixed, with a regression test |
+
+## Tests that were changed
+
+- **Unit storage test:** it pinned four decimals, which was the cause of the 61.24 kg fault. It now requires six.
+- **Set, search and unit-switch journeys:** selectors became more specific because two elements carried the same text. What they check is unchanged.
+
+## Checked by hand
+
+- Every main screen by screenshot, at iPhone and desktop size, with sample data.
+- The `coach` function in Deno: 401 without a valid sign-in, 400 for a bad request, 503 without an AI key.
+
+## Not verified
+
+- **A real iPhone.** Safari, Home Screen install, camera, rest-timer sound and notifications have not been tried on a device.
+- **Open Food Facts.** The network here blocks it. Lookups were tested against stubbed replies only.
+- **A real AI answer** through the `coach` function. There is no key yet. It also has not run inside Supabase's own runtime.
+- **Production.** Nothing is deployed.
+- **Progress photo upload from the screen** to cloud storage. The storage privacy rule itself is tested.
+
+## Known limitations
+
+- iPhone web apps are paused in the background, so the rest timer keeps correct time but may not alert while the phone is locked.
+- Apple Health is not available to web apps.
+- Repeated screens are not virtualised. Speed was checked with 13 weeks of records, not years.
+
+## iPhone checklist, once there is a live address
+
+1. Open it in Safari, tap Share, Add to Home Screen, and open it from the icon.
+2. Log two sets, close the app from the app switcher and reopen. Both sets are still there.
+3. Turn on airplane mode, log a set, turn it off. Sync finishes in Settings.
+4. Scan a packaged food. Compare the values with the label.
+5. Start a rest timer and lock the phone for a minute. The remaining time is right on return.
