@@ -2,7 +2,7 @@ name: iOS app
 on:
   push: { branches: [main, claude/ios-app] }
   workflow_dispatch:
-permissions: { contents: read }
+permissions: { contents: write } # only to replace the ios-build branch, which holds the latest app file and screenshots
 concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   build:
@@ -30,11 +30,19 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           export PATH="$HOME/.maestro/bin:$PATH" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+          set -o pipefail
           id=$(xcrun simctl list devices available | grep -m1 'iPhone 17 (' | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" /tmp/sim/Build/Products/Debug-iphonesimulator/App.app
           mkdir -p /tmp/shots && cd /tmp/shots
-          maestro --device "$id" test "$GITHUB_WORKSPACE/tests/ios/workout.yaml" --debug-output /tmp/shots/debug || { xcrun simctl io "$id" screenshot failed.png; exit 1; }
-      - uses: actions/upload-artifact@v4
+          maestro --device "$id" test "$GITHUB_WORKSPACE/tests/ios/workout.yaml" --debug-output /tmp/shots/debug 2>&1 | tee log.txt || { xcrun simctl io "$id" screenshot failed.png; exit 1; }
+      - name: Publish the app file and screenshots to the ios-build branch
         if: always()
-        with: { name: simulator-screenshots, path: /tmp/shots }
+        run: |
+          mkdir -p /tmp/out && cd /tmp/out
+          cp /tmp/ipa/FORGE-unsigned.ipa . || true
+          cp -R /tmp/shots . || true
+          echo "Built from $GITHUB_SHA. Unsigned: it needs signing with your own Apple account to install." > README.md
+          git init -q -b ios-build && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "iOS build of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ios-build
