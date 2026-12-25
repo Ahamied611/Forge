@@ -3,7 +3,7 @@ on:
   push: { branches: [main, claude/ios-app] }
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: ios-${{ github.ref }}, cancel-in-progress: true }
+concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   build:
     runs-on: xcode-27
