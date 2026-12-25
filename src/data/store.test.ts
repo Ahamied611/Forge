@@ -250,3 +250,15 @@ it('a routine can be created, reordered and trimmed, and its program is reused b
   expect((await db.workout_templates.get(r.id))!).toMatchObject({ program_id: null, weekday: 1, name: 'Push' })
   await expect(repo.saveRoutine(db, { name: 'Empty' }, '', [])).rejects.toThrow(/exercise/)
 })
+
+describe('color scheme', () => {
+  it('is aqua until another is chosen, also for settings saved before schemes existed', async () => {
+    expect((await repo.preferences(db)).color_scheme).toBe('aqua')
+    const { color_scheme: _c, ...old } = await repo.savePreferences(db, { weight_unit: 'kg' })
+    await db.preferences.put(old as any)
+    expect(await repo.preferences(db)).toMatchObject({ color_scheme: 'aqua', weight_unit: 'kg' })
+    await repo.savePreferences(db, { color_scheme: 'ember' })
+    expect(await repo.preferences(db)).toMatchObject({ color_scheme: 'ember', weight_unit: 'kg' })
+    await expect(repo.savePreferences(db, { color_scheme: 'pink' as any })).rejects.toThrow()
+  })
+})

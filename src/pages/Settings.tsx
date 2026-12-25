@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { exportCsv, exportJson, importJson } from '../data/backup.ts'
 import * as repo from '../data/repo.ts'
+import { COLOR_SCHEMES } from '../data/schema.ts'
 import { syncState } from '../data/sync.ts'
 import { localDate } from '../domain/dates.ts'
 import { formatNumber } from '../domain/units.ts'
@@ -41,6 +42,8 @@ export function Settings() {
             <Line label="Weight"><Segmented label="Weight unit" value={prefs.weight_unit} options={[['lb', 'lb'], ['kg', 'kg']]} onChange={(weight_unit) => set({ weight_unit })} /></Line>
             <Line label="Length and fluids"><Segmented label="Length unit" value={prefs.length_unit} options={[['in', 'in, fl oz'], ['cm', 'cm, ml']]} onChange={(length_unit) => set({ length_unit })} /></Line>
             <Line label="Theme"><Segmented label="Theme" value={prefs.theme} options={[['dark', 'Dark'], ['light', 'Light']]} onChange={(theme) => set({ theme })} /></Line>
+            <div className="border-t border-line pt-3 pb-2"><p className="mb-2">Color scheme</p><Segmented label="Color scheme" value={prefs.color_scheme} onChange={(color_scheme) => set({ color_scheme })}
+              options={COLOR_SCHEMES.map((s) => [s, <span key={s} className="grid justify-items-center gap-1.5 py-2"><span data-scheme={s} className="size-5 rounded-full bg-accent" />{s[0].toUpperCase() + s.slice(1)}</span>] as const)} /></div>
             <p className="pt-1 text-sm text-mute">Changing units only changes how numbers are shown. Your records are not altered.</p>
           </Card>
         </div>

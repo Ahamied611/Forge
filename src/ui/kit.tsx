@@ -62,7 +62,7 @@ export function useNumber(initial: number | null = null, max?: number) {
   return { text, setText, value, props: { value: text, inputMode: 'decimal' as const, onChange: (e: { target: { value: string } }) => setText(e.target.value) } }
 }
 
-export function Segmented<T extends string | number>({ label, value, options, onChange, className }: { label: string; value: T | null; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; className?: string }) {
+export function Segmented<T extends string | number>({ label, value, options, onChange, className }: { label: string; value: T | null; options: readonly (readonly [T, ReactNode])[]; onChange: (v: T) => void; className?: string }) {
   return (
     <div role="radiogroup" aria-label={label} className={cx('flex rounded-control bg-panel p-1', className)}
       onKeyDown={(e) => {

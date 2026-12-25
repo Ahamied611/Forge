@@ -31,7 +31,11 @@ export function ForgeProvider({ db, coach = null, children }: { db: ForgeDB; coa
   const prefs = useWatch(db, preferences) ?? DEFAULT_PREFERENCES
   const [message, setMessage] = useState<string | null>(null)
   const [timer, setTimer] = useState(loadRest)
-  useEffect(() => { document.documentElement.dataset.theme = prefs.theme }, [prefs.theme])
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.theme = prefs.theme; root.dataset.scheme = prefs.color_scheme
+    document.querySelector<HTMLMetaElement>('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--color-bg').trim())
+  }, [prefs.theme, prefs.color_scheme])
   useEffect(() => { try { if (timer) localStorage.setItem(REST_KEY, JSON.stringify(timer)); else localStorage.removeItem(REST_KEY) } catch { /* the timer still works without storage */ } }, [timer])
   useEffect(() => { if (!message) return; const t = setTimeout(() => setMessage(null), 4000); return () => clearTimeout(t) }, [message])
   const attempt = useCallback(async (work: Promise<unknown>) => {

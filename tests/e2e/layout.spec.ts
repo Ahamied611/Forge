@@ -41,3 +41,16 @@ test('a routine with many long exercise names does not widen the page', async ({
   await expect(page.getByRole('button', { name: /^Start A routine/ })).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 })
+
+test('a color scheme chosen in Settings applies at once and stays', async ({ page }) => {
+  await open(page)
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(await background()).toBe('rgb(0, 0, 0)')
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('radiogroup', { name: 'Color scheme' }).getByRole('radio')).toHaveText(['Aqua', 'Ember', 'Cobalt', 'Mono', 'Lime'])
+  await page.getByRole('radio', { name: 'Ember' }).click()
+  await expect.poll(background).toBe('rgb(17, 16, 16)')
+  await page.reload()
+  await expect.poll(background).toBe('rgb(17, 16, 16)')
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#111010')
+})

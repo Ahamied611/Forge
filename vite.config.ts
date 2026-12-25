@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
           name: 'FORGE', short_name: 'FORGE', description: 'Training, nutrition and strength log', start_url: '/', scope: '/', display: 'standalone', orientation: 'portrait',
-          background_color: '#0f1011', theme_color: '#0f1011', categories: ['fitness', 'health'],
+          background_color: '#000000', theme_color: '#000000', categories: ['fitness', 'health'],
           icons: [
             { src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
             { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

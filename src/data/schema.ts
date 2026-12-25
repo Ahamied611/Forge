@@ -17,6 +17,7 @@ const muscles = z.array(z.enum(MUSCLES)).default([])
 const convention = z.enum(LOAD_CONVENTIONS)
 const verification = z.enum(['database', 'manual', 'estimated'])
 const source = z.enum(['open_food_facts', 'manual', 'estimated', 'recipe'])
+export const COLOR_SCHEMES = ['aqua', 'ember', 'cobalt', 'mono', 'lime'] as const
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const
 const meal = z.enum(MEALS)
 const unit = z.enum(['g', 'ml', 'serving'])
@@ -33,7 +34,7 @@ export const schemas = {
     available_equipment: z.array(z.string()).default([]), current_exercises: text, limitations: text, onboarded_at: opt(ts),
   }),
   preferences: row({
-    weight_unit: z.enum(['lb', 'kg']).default('lb'), length_unit: z.enum(['in', 'cm']).default('in'), theme: z.enum(['dark', 'light']).default('dark'),
+    weight_unit: z.enum(['lb', 'kg']).default('lb'), length_unit: z.enum(['in', 'cm']).default('in'), theme: z.enum(['dark', 'light']).default('dark'), color_scheme: z.enum(COLOR_SCHEMES).default('aqua'),
     include_warmups: z.boolean().default(false), rest_sound: z.boolean().default(true), rest_notifications: z.boolean().default(false),
   }),
   nutrition_goals: row({ effective_from: date, source: z.enum(['estimated', 'manual']), kcal: n(0, 20000), protein_g: n(0, 2000), carbs_g: n(0, 3000), fat_g: n(0, 2000), fiber_g: opt(n(0, 500)), water_ml: int(0, 20000) }),
