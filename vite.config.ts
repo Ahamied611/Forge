@@ -8,7 +8,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 const previewHtml: Plugin = {
   name: 'preview-html',
   transformIndexHtml: (html) => html.replace(/ *<link rel="(icon|apple-touch-icon)".*\n/g, '').replace('<title>FORGE</title>', `<title>FORGE prototype</title>
-    <meta name="claude:search" content="Working prototype of a fitness tracking app, in the spirit of a food diary combined with a gym log. People log meals, water, workouts and body weight, see strength charts and records, and ask a coach about their next session. Dark graphite interface with a lime accent. Opens with invented sample data and can start empty." />`),
+    <meta name="claude:search" content="Working prototype of a fitness tracking app, in the spirit of a food diary combined with a gym log. People log meals, water, workouts and body weight, see strength charts and records, and ask a coach about their next session. Dark graphite interface with an aqua accent. Opens with invented sample data and can start empty." />`),
 }
 
 // `--mode preview` builds one self-contained HTML file for design review. It has no service worker and no cloud account.
