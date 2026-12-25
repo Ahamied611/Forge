@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openDb, type ForgeDB } from '../../src/data/db.ts'
 import * as repo from '../../src/data/repo.ts'
-import { exportJson, importJson } from '../../src/data/backup.ts'
+import { adoptLocal, exportJson, importJson } from '../../src/data/backup.ts'
 import { supabaseRemote, sync, syncState, type Remote } from '../../src/data/sync.ts'
 import { libraryId } from '../../src/data/library.ts'
 import { newUser, sql } from './env.ts'
@@ -105,5 +105,27 @@ describe('sync', () => {
     await repo.write(a, rows)
     await sync(a, remote); await sync(b, remote)
     expect(await b.water_entries.count()).toBe(1300)
+  })
+})
+
+describe('signing in with data already on the device', () => {
+  it('adds the device data without blanking the profile in the account', async () => {
+    await repo.saveProfile(a, { height_cm: 180, onboarded_at: '2026-01-01T00:00:00Z' })
+    await repo.addWater(a, 100, '2026-01-05')
+    await sync(a, remote)
+    // A second phone: setup skipped, one glass of water logged, then signed in.
+    const loose = openDb(`s-${crypto.randomUUID()}`)
+    await repo.saveProfile(loose, { onboarded_at: '2026-02-01T00:00:00Z' })
+    await repo.addWater(loose, 200, '2026-02-01')
+    await adoptLocal(loose, b, remote)
+    expect((await repo.profile(b))!.height_cm).toBe(180)
+    expect((await water(b)).map((w) => w.ml).sort()).toEqual([100, 200])
+    expect((await sql('select height_cm::int h from profiles where user_id = $1', [u.uid]))[0].h).toBe(180)
+  })
+  it('keeps the device data when signing in fails halfway', async () => {
+    await repo.addWater(a, 200, '2026-02-01')
+    const broken: Remote = { ...remote, pull: async () => { throw new Error('offline') } }
+    await expect(adoptLocal(a, b, broken)).rejects.toThrow()
+    expect(await water(a)).toHaveLength(1)
   })
 })

@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/* Design tokens. Every colour, radius and font in the app comes from here. */
+@theme {
+  --color-*: initial;
+  --color-bg: #0f1011;
+  --color-panel: #151718;
+  --color-card: #1b1d1f;
+  --color-raised: #25282a;
+  --color-line: #2c2f32;
+  --color-ink: #f1f2ee;
+  --color-soft: #b0b5b9;
+  --color-mute: #8b9196;
+  --color-accent: #c6f135;
+  --color-on-accent: #14180a;
+  --color-accent-ink: #c6f135;
+  --color-blue: #6d9fdc;
+  --color-amber: #d9963a;
+  --color-red: #e0685f;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --radius-control: 10px;
+  --radius-card: 16px;
+}
+[data-theme="light"] {
+  --color-bg: #f3f4f1; --color-panel: #fafbf8; --color-card: #ffffff; --color-raised: #eceee9; --color-line: #dcdfd8;
+  --color-ink: #16181a; --color-soft: #474d52; --color-mute: #646b70; --color-accent: #b9e42a; --color-accent-ink: #4b6100;
+  --color-blue: #3a6fb0; --color-amber: #a3661a; --color-red: #b8433b;
+}
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+  html[data-theme="light"] { color-scheme: light; }
+  body { @apply bg-bg text-ink font-sans antialiased; font-size: 15px; line-height: 1.45; overscroll-behavior-y: none; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: not-allowed; opacity: .45; }
+  :focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; }
+  /* 16px stops Safari on iPhone from zooming into a field. */
+  input, select, textarea { font-size: 16px; }
+  input::placeholder, textarea::placeholder { color: var(--color-mute); opacity: 1; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(0 0 0 / .6); }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+}
+@utility num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+@utility rise { animation: rise .2s cubic-bezier(.2, .8, .2, 1); }

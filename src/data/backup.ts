@@ -2,6 +2,7 @@ import { displayWeight, round } from '../domain/units.ts'
 import type { ForgeDB } from './db.ts'
 import * as repo from './repo.ts'
 import { TABLES, type Row, type TableName } from './schema.ts'
+import { sync, type Remote } from './sync.ts'
 import { atomically, write, type DraftChange } from './write.ts'
 
 const FORMAT = 'forge-backup'
@@ -17,18 +18,26 @@ export async function exportJson(db: ForgeDB): Promise<Backup> {
 
 const CHUNK = 200
 /** Adds what is missing and updates what is older. Newer edits on this device are kept. */
-export async function importJson(db: ForgeDB, data: unknown): Promise<number> {
+export async function importJson(db: ForgeDB, data: unknown, { onlyMissing = false } = {}): Promise<number> {
   const b = data as Backup
   if (b?.format !== FORMAT || b.version !== 1 || typeof b.tables !== 'object') throw new Error('This file is not a FORGE backup')
   return atomically(db, async () => {
     const changes: DraftChange[] = []
     for (const table of TABLES) for (const row of b.tables[table] ?? []) {
       const own = await db.table(table).get(row.id)
-      if (!own || Date.parse(own.updated_at) < Date.parse(row.updated_at)) changes.push({ table, row })
+      if (!own || (!onlyMissing && Date.parse(own.updated_at) < Date.parse(row.updated_at))) changes.push({ table, row })
     }
     for (let i = 0; i < changes.length; i += CHUNK) await write(db, changes.slice(i, i + CHUNK), { keepTimes: true })
     return changes.length
   })
+}
+
+/** Moves what was recorded without an account into the account. The account's own rows always win, so an empty new profile cannot replace a real one. */
+export async function adoptLocal(local: ForgeDB, account: ForgeDB, remote: Remote) {
+  await sync(account, remote)
+  await importJson(account, await exportJson(local), { onlyMissing: true })
+  await account.photo_blobs.bulkPut(await local.photo_blobs.toArray())
+  await sync(account, remote)
 }
 
 /** Quotes what CSV needs, and stops spreadsheets from running text as a formula. */
