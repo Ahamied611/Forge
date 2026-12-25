@@ -80,3 +80,19 @@ test('water adds up', async ({ page }) => {
   await page.getByRole('button', { name: /^Add 16 fl oz/ }).click()
   await expect(page.getByTestId('water')).toHaveText('24')
 })
+
+test('typing a food searches Open Food Facts by itself, once per pause', async ({ page }) => {
+  const asked: string[] = []
+  await page.route('https://search.openfoodfacts.org/**', (r) => {
+    asked.push(new URL(r.request().url()).searchParams.get('q')!)
+    return r.fulfill({ json: { hits: [{ code: '3017620422003', product_name: 'Test yogurt', brands: ['xx:stub'], nutriments: { 'energy-kcal_100g': 97, proteins_100g: 9 } }] } })
+  })
+  await open(page)
+  await tab(page, 'Nutrition')
+  await page.getByRole('button', { name: 'Add to Breakfast' }).click()
+  await page.getByPlaceholder('Search foods').pressSequentially('greek yogurt', { delay: 40 })
+  await page.getByRole('button', { name: /Test yogurt/ }).click()
+  expect(asked).toEqual(['greek yogurt'])
+  await page.getByLabel('Amount').fill('200')
+  await expect(page.getByTestId('preview-kcal')).toHaveText('194')
+})

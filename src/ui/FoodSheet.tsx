@@ -1,10 +1,10 @@
-import { ChefHat, Globe, Plus, ScanBarcode, Star } from 'lucide-react'
-import { useState } from 'react'
+import { ChefHat, Plus, ScanBarcode, Star } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import * as repo from '../data/repo.ts'
 import { MEALS, type Draft, type Meal, type Row } from '../data/schema.ts'
 import { NUTRIENTS, scaleFood, unitsFor, type FoodFacts, type FoodUnit, type Nutrient, type ProductFood } from '../domain/nutrition.ts'
 import { formatNumber, parseNumber } from '../domain/units.ts'
-import { lookupBarcode, searchProducts, type Lookup } from '../services/products.ts'
+import { lookupBarcode, searchAsTyped, type Lookup } from '../services/products.ts'
 import { PREVIEW } from '../services/session.ts'
 import { useForge, useLive } from './context.tsx'
 import { Button, Card, Empty, Field, IconButton, Segmented, Select, Sheet, Tag } from './kit.tsx'
@@ -35,11 +35,18 @@ export function FoodSheet({ meal: initial, date, scan, onClose }: { meal: Meal; 
     const r = await lookupBarcode(db, code).finally(() => setBusy(false))
     setView(r.status === 'found' ? { at: 'food', id: r.food.id } : { at: 'missed', lookup: r })
   }
+  // Search results leave out serving sizes, so the full product is fetched. Without a connection, the result itself still works.
+  const pick = async (p: ProductFood) => {
+    if (busy) return
+    setBusy(true)
+    const r = await lookupBarcode(db, p.barcode!).finally(() => setBusy(false))
+    await attempt((r.status === 'found' ? Promise.resolve(r.food) : repo.saveFood(db, { ...p, fetched_at: new Date().toISOString() })).then((f) => setView({ at: 'food', id: f.id })))
+  }
   const title = { list: `Add to ${MEAL_NAMES[meal].toLowerCase()}`, scan: 'Scan a product', missed: 'Product not found', form: 'food' in view && view.food ? 'Correct food' : 'New food', food: 'Log food', recipe: 'Log recipe', 'recipe-form': 'Recipe' }[view.at]
   const logged = () => { toast(`Added to ${MEAL_NAMES[meal].toLowerCase()}`); onClose() }
   return (
     <Sheet title={title} onClose={onClose}>
-      {view.at === 'list' && <FoodList onOpen={setView} onProduct={(p) => attempt(repo.saveFood(db, { ...p, fetched_at: new Date().toISOString() }).then((f) => setView({ at: 'food', id: f.id })))} />}
+      {view.at === 'list' && <FoodList onOpen={setView} onProduct={pick} />}
       {view.at === 'scan' && (busy ? <p role="status" className="py-10 text-center text-soft">Looking up the product</p> : <Scanner onCode={look} />)}
       {view.at === 'missed' && (
         <div className="grid gap-4">
@@ -64,13 +71,20 @@ function FoodList({ onOpen, onProduct }: { onOpen: (v: View) => void; onProduct:
   const recipes = useLive(async (d) => (await d.recipes.toArray()).filter((r) => !r.deleted_at)) ?? []
   const text = q.trim().toLowerCase(), hit = (s: string | null) => !!s?.toLowerCase().includes(text)
   const mine = text ? foods.filter((f) => hit(f.name) || hit(f.brand)) : [...new Map([...foods.filter((f) => f.is_favorite), ...recent].map((f) => [f.id, f])).values()]
-  const search = async () => { setOnline('busy'); const r = await searchProducts(q.trim()); setOnline(r.status === 'ok' ? r.foods : 'unavailable') }
+  const [tries, setTries] = useState(0), searchable = text.length >= 3
+  useEffect(() => {
+    if (!searchable) return setOnline(null)
+    const typing = new AbortController()
+    setOnline('busy')
+    void searchAsTyped(text, typing.signal).then((r) => { if (r && !typing.signal.aborted) setOnline(r.status === 'ok' ? r.foods : 'unavailable') })
+    return () => typing.abort()
+  }, [text, searchable, tries])
   const line = 'flex min-h-14 w-full items-center gap-3 border-t border-line py-2 text-left'
   const energy = (f: { kcal: number | null; basis: keyof typeof BASIS }) => <span className="shrink-0 text-right"><span className="num block">{f.kcal === null ? '?' : formatNumber(f.kcal, 0)}</span><span className="block text-xs text-mute">{BASIS[f.basis]}</span></span>
   return (
     <>
-      <form className="sticky top-0 z-10 bg-panel pb-3" onSubmit={(e) => { e.preventDefault(); if (text) void search() }}>
-        <input type="search" enterKeyHint="search" placeholder="Search foods" aria-label="Search foods" value={q} onChange={(e) => { setQ(e.target.value); setOnline(null) }} className="h-12 w-full rounded-control border border-line bg-card px-3" />
+      <form className="sticky top-0 z-10 bg-panel pb-3" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur() }}>
+        <input type="search" enterKeyHint="search" placeholder="Search foods" aria-label="Search foods" value={q} onChange={(e) => setQ(e.target.value)} className="h-12 w-full rounded-control border border-line bg-card px-3" />
       </form>
       <div className="grid grid-cols-3 gap-2">
         <Button className="!px-1 text-sm" onClick={() => onOpen({ at: 'scan' })}><ScanBarcode size={18} strokeWidth={1.5} />Scan</Button>
@@ -85,9 +99,8 @@ function FoodList({ onOpen, onProduct }: { onOpen: (v: View) => void; onProduct:
           <IconButton label={f.is_favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={f.is_favorite} onClick={() => attempt(repo.patch(db, 'foods', f.id, { is_favorite: !f.is_favorite }))}><Star size={18} strokeWidth={1.5} className={f.is_favorite ? 'fill-accent-ink text-accent-ink' : ''} /></IconButton>
         </div>))}
       {mine.length === 0 && <Empty>{text ? 'None of your saved foods match.' : 'Foods you log show up here for one-tap logging.'}</Empty>}
-      {text && online === null && <Button className="mt-3 w-full" onClick={search}><Globe size={18} strokeWidth={1.5} />Search Open Food Facts</Button>}
       {online === 'busy' && <p role="status" className="py-4 text-soft">Searching Open Food Facts</p>}
-      {online === 'unavailable' && <p className="py-4 text-amber">{PREVIEW ? 'This design preview cannot contact Open Food Facts; the installed app can.' : 'Open Food Facts could not be reached.'} Your own foods still work.</p>}
+      {online === 'unavailable' && <p className="py-4 text-amber">{PREVIEW ? 'This design preview cannot contact Open Food Facts; the installed app can.' : 'Open Food Facts could not be reached.'} Your own foods still work. {!PREVIEW && <button type="button" className="min-h-11 px-1 underline underline-offset-4" onClick={() => setTries(tries + 1)}>Try again</button>}</p>}
       {Array.isArray(online) && <><h3 className="mt-5 mb-1 text-sm text-mute">Open Food Facts</h3>{online.length === 0 && <Empty>No products matched.</Empty>}{online.map((p) => <button key={p.barcode} type="button" className={line} onClick={() => onProduct(p)}><span className="min-w-0 flex-1"><span className="block truncate">{p.name}</span><span className="block truncate text-sm text-mute">{p.brand ?? 'No brand stated'}</span></span>{energy(p)}</button>)}</>}
     </>
   )

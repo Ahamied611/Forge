@@ -1,4 +1,4 @@
-import { Capacitor, SystemBars, type SystemBarsStyle } from '@capacitor/core'
+import { Capacitor, CapacitorHttp, SystemBars, type SystemBarsStyle } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Share } from '@capacitor/share'
@@ -6,6 +6,13 @@ import { PREVIEW } from './session.ts'
 
 /** True inside the iOS app, false on the web. */
 export const NATIVE = Capacitor.isNativePlatform()
+
+/** For services that only answer known web addresses. iOS asks for the app, so the page's own address does not matter. */
+export const webFetch: typeof fetch = async (url, init) => {
+  if (!NATIVE) return fetch(url, init)
+  const r = await CapacitorHttp.get({ url: String(url), responseType: 'json', connectTimeout: 8000, readTimeout: 8000 })
+  return new Response(JSON.stringify(r.data), { status: r.status })
+}
 
 /** Offers a file to the user. Inside a claude.ai preview, downloads go through the page host. */
 export async function saveFile(filename: string, text: string, type: string) {

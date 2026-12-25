@@ -1,6 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 
 export async function open(page: Page) {
+  // no test may depend on, or load, the real food database; a test's own page.route wins over this
+  await page.context().route(/openfoodfacts\.org/, (r) => r.fulfill({ json: { hits: [] } }))
   await page.goto('/')
   await page.getByRole('button', { name: 'Skip setup' }).click()
   await expect(page.getByRole('navigation')).toBeVisible()

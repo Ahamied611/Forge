@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 const native = vi.hoisted(() => ({ on: true, calls: [] as unknown[][] }))
 const log = (name: string, result?: unknown) => async (...a: unknown[]) => { native.calls.push([name, ...a]); return result }
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.on } }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.on }, CapacitorHttp: { get: log('http', { status: 200, data: { hits: [] } }) } }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { schedule: log('schedule'), cancel: log('cancel'), requestPermissions: log('ask', { display: 'granted' }) } }))
 vi.mock('@capacitor/filesystem', () => ({ Directory: { Cache: 'CACHE' }, Encoding: { UTF8: 'utf8' }, Filesystem: { writeFile: log('write', { uri: 'file:///cache/a.csv' }) } }))
 vi.mock('@capacitor/share', () => ({ Share: { share: log('share') } }))
@@ -39,4 +39,10 @@ it('does nothing native in a browser', async () => {
   native.on = false
   await (await device()).restAlert(Date.now() + 60_000)
   expect(native.calls).toEqual([])
+})
+
+it('searches foods through iOS, because the search service refuses requests from the app page itself', async () => {
+  const r = await (await device()).webFetch('https://search.openfoodfacts.org/search?q=oats')
+  expect(await r.json()).toEqual({ hits: [] })
+  expect(native.calls[0]).toEqual(['http', expect.objectContaining({ url: 'https://search.openfoodfacts.org/search?q=oats' })])
 })
