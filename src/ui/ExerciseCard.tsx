@@ -151,7 +151,7 @@ export function ExerciseCard({ entry, live = false }: { entry: Entry; live?: boo
       <div aria-hidden className={cx('mt-2 grid gap-1.5 px-1 text-center text-xs text-mute', live ? 'grid-cols-[40px_minmax(58px,1fr)_minmax(64px,1.15fr)_minmax(48px,.9fr)_44px_44px]' : 'grid-cols-[40px_1fr_1fr_64px]')}>
         <span>Set</span>{live && <span>Last time</span>}<span>{unit}</span><span>{timed ? 'Seconds' : 'Reps'}</span><span title="Reps in reserve">RIR</span>{live && <span />}
       </div>
-      <ol className="mt-1 grid gap-0.5">{sets.map((s, i) => {
+      <ol className="mt-1 grid gap-0.5">{prev !== undefined && sets.map((s, i) => { // wait for last time's numbers: ticking a set can use them
         const kind = s.set_type === 'warmup' ? 'warmup' : 'work'
         const k = used.get(kind) ?? 0
         used.set(kind, k + 1)
