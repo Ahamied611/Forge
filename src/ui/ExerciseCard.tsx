@@ -54,9 +54,9 @@ function SetRow({ set, n, prev, live, timed, onDone }: { set: SetRowData; n: num
   const input = 'num h-11 w-full min-w-0 rounded-control border border-transparent bg-raised text-center text-[17px] aria-invalid:border-red disabled:opacity-40'
   const type = TYPES.find((t) => t[0] === set.set_type)!
   return (
-    <li className={cx('grid items-center gap-1.5 rounded-control px-1 py-1 transition-colors', live ? 'grid-cols-[40px_minmax(58px,1fr)_minmax(64px,1.15fr)_minmax(48px,.9fr)_44px_44px]' : 'grid-cols-[40px_1fr_1fr_64px]', done && live && 'bg-raised/50')}>
+    <li className={cx('grid items-center gap-1 rounded-control px-1 py-1 transition-colors', live ? 'grid-cols-[40px_minmax(64px,1.15fr)_minmax(48px,.9fr)_44px_44px] min-[368px]:grid-cols-[40px_minmax(58px,1fr)_minmax(64px,1.15fr)_minmax(48px,.9fr)_44px_44px]' : 'grid-cols-[40px_1fr_1fr_64px]', done && live && 'bg-raised/50')}>
       <button type="button" aria-label={`Set ${n} options, ${type[1]}`} onClick={() => setMenu(true)} className={cx('num h-11 rounded-control text-soft hover:bg-raised', set.set_type === 'warmup' && 'text-amber')}>{type[2] || n}</button>
-      {live && <span className="num truncate text-center text-[13px] text-mute">{prev ? `${prev.weight_kg === null || prev.load_convention === 'bodyweight' ? 'BW' : formatNumber(displayWeight(prev.weight_kg, unit), 2)} x ${before ?? '?'}` : '-'}</span>}
+      {live && <span className="num truncate text-center text-[13px] text-mute max-[367px]:hidden">{prev ? `${prev.weight_kg === null || prev.load_convention === 'bodyweight' ? 'BW' : formatNumber(displayWeight(prev.weight_kg, unit), 2)} x ${before ?? '?'}` : '-'}</span>}
       <input aria-label={`Set ${n} weight in ${unit}`} aria-invalid={bad.weight} className={input} inputMode="decimal" disabled={bodyOnly} placeholder={bodyOnly ? 'BW' : ''} value={bodyOnly ? '' : weight.text} {...weight.bind(() => save({ weight_kg: null }))}
         onChange={(e) => { const t = e.target.value; weight.setText(t); const v = parseWeight(t, unit); if (v !== null) save({ weight_kg: v }) }} />
       <input aria-label={timed ? `Set ${n} seconds` : `Set ${n} reps`} aria-invalid={bad.reps} className={input} inputMode="numeric" placeholder={before == null ? '' : String(before)} value={reps.text} {...reps.bind(done ? undefined : () => save({ [timed ? 'duration_seconds' : 'reps']: null }))}
@@ -148,8 +148,8 @@ export function ExerciseCard({ entry, live = false }: { entry: Entry; live?: boo
       {target && <p className="mt-2 rounded-control bg-raised px-3 py-2 text-sm text-soft">Your target: <span className="num text-ink">{target.target_weight_kg === null ? 'body weight' : formatWeight(target.target_weight_kg, unit)} x {target.target_reps.join(', ')}</span></p>}
       {live && next?.load_convention === 'barbell_total' && next.weight_kg !== null && <div className="mt-2"><Plates kg={next.weight_kg} /></div>}
       {(entry.discomfort ?? 0) > 0 && <p className="mt-2 px-1 text-sm text-amber">Discomfort noted</p>}
-      <div aria-hidden className={cx('mt-2 grid gap-1.5 px-1 text-center text-xs text-mute', live ? 'grid-cols-[40px_minmax(58px,1fr)_minmax(64px,1.15fr)_minmax(48px,.9fr)_44px_44px]' : 'grid-cols-[40px_1fr_1fr_64px]')}>
-        <span>Set</span>{live && <span>Last time</span>}<span>{unit}</span><span>{timed ? 'Seconds' : 'Reps'}</span><span title="Reps in reserve">RIR</span>{live && <span />}
+      <div aria-hidden className={cx('mt-2 grid gap-1 px-1 text-center text-xs text-mute', live ? 'grid-cols-[40px_minmax(64px,1.15fr)_minmax(48px,.9fr)_44px_44px] min-[368px]:grid-cols-[40px_minmax(58px,1fr)_minmax(64px,1.15fr)_minmax(48px,.9fr)_44px_44px]' : 'grid-cols-[40px_1fr_1fr_64px]')}>
+        <span>Set</span>{live && <span className="max-[367px]:hidden">Last time</span>}<span>{unit}</span><span>{timed ? 'Seconds' : 'Reps'}</span><span title="Reps in reserve">RIR</span>{live && <span />}
       </div>
       <ol className="mt-1 grid gap-0.5">{prev !== undefined && sets.map((s, i) => { // wait for last time's numbers: ticking a set can use them
         const kind = s.set_type === 'warmup' ? 'warmup' : 'work'

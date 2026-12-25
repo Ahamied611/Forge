@@ -237,3 +237,16 @@ describe('export and backup', () => {
     await expect(importJson(db, { hello: 1 })).rejects.toThrow(/backup/i)
   })
 })
+
+it('a routine can be created, reordered and trimmed, and its program is reused by name', async () => {
+  const [a, b] = [{ id: BENCH }, { id: libraryId('squat') }]
+  const item = (exercise_id: string) => ({ exercise_id, target_sets: 3, rep_min: 8, rep_max: 12, rest_seconds: 90, target_weight_kg: null, notes: null })
+  const r = await repo.saveRoutine(db, { name: 'Push', weekday: 1 }, 'Split', [item(a.id), item(b.id)])
+  const second = await repo.saveRoutine(db, { name: 'Pull' }, ' split ', [item(b.id)])
+  expect(second.program_id).toBe(r.program_id)
+  expect(await db.programs.count()).toBe(1)
+  await repo.saveRoutine(db, r, '', [item(b.id)])
+  expect((await repo.templateExercises(db, r.id)).map((e) => [e.exercise_id, e.position])).toEqual([[b.id, 0]])
+  expect((await db.workout_templates.get(r.id))!).toMatchObject({ program_id: null, weekday: 1, name: 'Push' })
+  await expect(repo.saveRoutine(db, { name: 'Empty' }, '', [])).rejects.toThrow(/exercise/)
+})

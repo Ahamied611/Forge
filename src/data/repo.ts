@@ -9,7 +9,7 @@ import { LIBRARY, LIBRARY_NS } from './library.ts'
 import type { Draft, Meal, Row } from './schema.ts'
 import { atomically, now, patch, remove, save, write, type DraftChange } from './write.ts'
 
-export { patch, remove, save, write }
+export { now as stamp, patch, remove, save, write }
 
 const live = <R extends { deleted_at: string | null }>(rows: R[]) => rows.filter((r) => !r.deleted_at)
 const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position
@@ -190,6 +190,24 @@ export function saveAsTemplate(db: ForgeDB, workoutId: string, name: string) {
       await save(db, 'template_exercises', { template_id: t.id, exercise_id: e.exercise_id, position: e.position, target_sets: Math.max(1, working.length), rep_min: e.rep_min, rep_max: e.rep_max, rest_seconds: e.rest_seconds })
     }
     return t
+  })
+}
+
+export type RoutineItem = Pick<Row<'template_exercises'>, 'exercise_id' | 'target_sets' | 'rep_min' | 'rep_max' | 'rest_seconds' | 'target_weight_kg' | 'notes'>
+/** Saves the routine and its whole exercise list together. Past workouts keep their own copies, so nothing in history changes. */
+export function saveRoutine(db: ForgeDB, t: Draft<'workout_templates'>, program: string, items: RoutineItem[]) {
+  return atomically(db, async () => {
+    if (!items.length) throw new Error('Add at least one exercise')
+    const title = program.trim()
+    const known = live(await db.programs.toArray()).find((p) => p.name.toLowerCase() === title.toLowerCase())
+    const program_id = title ? (known ?? await save(db, 'programs', { name: title })).id : null
+    const saved = await save(db, 'workout_templates', { position: await db.workout_templates.count(), ...t, program_id })
+    for (const i of items) await ensureExercise(db, i.exercise_id)
+    await write(db, [
+      ...(await templateExercises(db, saved.id)).map((e): DraftChange => ({ table: 'template_exercises', row: { ...e, deleted_at: now() } })),
+      ...items.map((i, position): DraftChange => ({ table: 'template_exercises', row: { ...i, template_id: saved.id, position } })),
+    ])
+    return saved
   })
 }
 

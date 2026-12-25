@@ -7,8 +7,8 @@ const ML_PER_FLOZ = 29.5735295625
 export const round = (n: number, places: number) => { const f = 10 ** places; return Math.round((n + Number.EPSILON * n) * f) / f }
 
 export const kgToLb = (kg: number) => kg / KG_PER_LB
-/** Four decimals, which is what the database stores; enough to give back any typed weight exactly. */
-export const lbToKg = (lb: number) => round(lb * KG_PER_LB, 4)
+/** Six decimals, which is what the database stores, so the stored value rounds the same way as the exact one in both units. */
+export const lbToKg = (lb: number) => round(lb * KG_PER_LB, 6)
 export const cmToIn = (cm: number) => cm / CM_PER_IN
 export const inToCm = (inches: number) => inches * CM_PER_IN
 export const mlToFlOz = (ml: number) => ml / ML_PER_FLOZ
@@ -36,5 +36,5 @@ export function parseNumber(text: string, max = 100000): number | null {
 /** Reads a typed weight into kilograms. */
 export function parseWeight(text: string, unit: WeightUnit): number | null {
   const n = parseNumber(text, unit === 'lb' ? 3300 : 1500)
-  return n === null ? null : unit === 'lb' ? lbToKg(n) : round(n, 4)
+  return n === null ? null : unit === 'lb' ? lbToKg(n) : round(n, 6)
 }

@@ -138,7 +138,7 @@ export function recommend({ plan, history, today, recovery = null, unit = 'lb' }
   const lighter = () => {
     const steps = last.weight / incrementKg
     const n = assisted ? Math.ceil(steps * 1.1 - 1e-3) : Math.floor(steps * 0.9 + 1e-3)
-    return Math.max(0, round(n * incrementKg, 4))
+    return Math.max(0, round(n * incrementKg, 6))
   }
   const same = () => pad(last.reps.map((r) => Math.min(r, repMax)))
   const rebuild = Array<number>(targetSets).fill(Math.min(repMax, repMin + 2))
@@ -168,7 +168,7 @@ export function recommend({ plan, history, today, recovery = null, unit = 'lb' }
       return make('maintain', last.weight, top, `Every set reached ${repMax} reps, but ${why}. Repeat ${at} for ${targetSets} x ${repMax} once more before adding weight.`)
     if (recovery && isPoor(recovery))
       return make('maintain', last.weight, top, `You have earned more weight, but your check-in shows poor recovery. Hold ${at} today and increase next time.`)
-    const next = assisted ? Math.max(0, round(last.weight - incrementKg, 4)) : round(last.weight + incrementKg, 4)
+    const next = assisted ? Math.max(0, round(last.weight - incrementKg, 6)) : round(last.weight + incrementKg, 6)
     const target = unloaded ? `add ${formatWeight(incrementKg, unit)}` : assisted ? `drop to ${w(next)}` : `move up to ${w(next)}`
     return make('increase', next, Array<number>(targetSets).fill(repMin), `Every working set reached ${repMax} reps at ${at}. Next time, ${target} and let reps fall back toward ${repMin}.`, unloaded ? 'bodyweight_added' : convention)
   }

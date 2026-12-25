@@ -14,7 +14,7 @@ export async function addExercise(page: Page, name: string) {
 }
 export async function logSet(page: Page, n: number, weight: string, reps: string, rir?: string) {
   await page.getByLabel(`Set ${n} weight in lb`).fill(weight)
-  await page.getByLabel(`Set ${n} reps`).fill(reps)
+  await page.getByLabel(`Set ${n} reps`, { exact: true }).fill(reps)
   if (rir) await page.getByLabel(`Set ${n} reps in reserve`).fill(rir)
   await page.getByRole('button', { name: `Complete set ${n}` }).click()
   await expect(page.getByRole('button', { name: `Undo set ${n}` })).toBeVisible()

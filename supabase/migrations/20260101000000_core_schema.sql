@@ -77,7 +77,7 @@ create table exercises (like _row including defaults, primary key (user_id, id),
   aliases text[] not null default '{}', variation_of uuid, notes text,
   is_favorite boolean not null default false, archived_at timestamptz,
   rep_min int check (rep_min between 1 and 100), rep_max int check (rep_max between 1 and 100),
-  target_sets int check (target_sets between 1 and 20), increment_kg numeric(7,4) check (increment_kg > 0 and increment_kg <= 50),
+  target_sets int check (target_sets between 1 and 20), increment_kg numeric(8,6) check (increment_kg > 0 and increment_kg <= 50),
   rest_seconds int check (rest_seconds between 0 and 3600), check (rep_min <= rep_max));
 
 -- Programs ---------------------------------------------------------------------------------------
@@ -91,7 +91,7 @@ create table template_exercises (like _row including defaults, primary key (user
   template_id uuid not null, exercise_id uuid not null, position int not null,
   target_sets int not null default 3 check (target_sets between 1 and 20),
   rep_min int check (rep_min between 1 and 100), rep_max int check (rep_max between 1 and 100),
-  target_weight_kg numeric(9,4) check (target_weight_kg between 0 and 1500), rest_seconds int check (rest_seconds between 0 and 3600), notes text,
+  target_weight_kg numeric(10,6) check (target_weight_kg between 0 and 1500), rest_seconds int check (rest_seconds between 0 and 3600), notes text,
   check (rep_min <= rep_max),
   foreign key (user_id, template_id) references workout_templates (user_id, id),
   foreign key (user_id, exercise_id) references exercises (user_id, id));
@@ -115,7 +115,7 @@ create table workout_sets (like _row including defaults, primary key (user_id, i
   workout_exercise_id uuid not null, position int not null,
   set_type text not null check (set_type in ('working','warmup','drop','backoff','failure','custom')), custom_label text,
   load_convention text not null references load_conventions,
-  weight_kg numeric(9,4) constraint weight_kg_range check (weight_kg between 0 and 1500),
+  weight_kg numeric(10,6) constraint weight_kg_range check (weight_kg between 0 and 1500),
   reps numeric constraint reps_whole check (reps between 0 and 1000 and reps = trunc(reps)),
   duration_seconds int check (duration_seconds between 0 and 86400),
   rpe numeric(3,1) check (rpe between 1 and 10), rir numeric(3,1) check (rir between 0 and 20),
@@ -170,7 +170,7 @@ create table recommendations (like _row including defaults, primary key (user_id
   exercise_id uuid not null, exercise_name text not null, based_on_workout_id uuid, engine_version int not null,
   action text not null check (action in ('increase','add_reps','maintain','reconsider')),
   confidence text not null check (confidence in ('high','moderate','low','insufficient')),
-  load_convention text not null references load_conventions, current_weight_kg numeric(9,4), target_weight_kg numeric(9,4) check (target_weight_kg >= 0),
+  load_convention text not null references load_conventions, current_weight_kg numeric(10,6), target_weight_kg numeric(10,6) check (target_weight_kg >= 0),
   target_reps int[] not null, target_sets int not null, previous_performance jsonb not null, explanation text not null, observations jsonb not null default '[]',
   status text not null default 'pending' check (status in ('pending','accepted','rejected')), decided_at timestamptz,
   outcome text check (outcome in ('met','partly_met','not_met','not_comparable')), outcome_performance jsonb, outcome_workout_id uuid, feedback text,

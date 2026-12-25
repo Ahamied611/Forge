@@ -21,7 +21,7 @@ for (const width of [320, 393, 430]) test(`no screen scrolls sideways and contro
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByPlaceholder('Search exercises').fill('Bench Press')
   await page.getByRole('button', { name: /^Bench Press/ }).first().click()
-  await expect(page.getByLabel('Set 1 reps')).toBeVisible()
+  await expect(page.getByLabel('Set 1 reps', { exact: true })).toBeVisible()
   await check('active workout')
   await page.getByRole('button', { name: 'Minimize workout' }).click()
   await tab(page, 'Home')

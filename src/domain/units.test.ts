@@ -14,9 +14,13 @@ describe('unit conversion', () => {
   it('gives back exactly the kilograms that were typed', () => {
     for (let kg = 0; kg <= 500; kg += 0.25) expect(displayWeight(parseWeight(String(kg), 'kg')!, 'kg')).toBe(kg)
   })
-  it('stores what the database can hold: four decimals', () => {
+  it('stores what the database can hold: six decimals', () => {
     const kg = lbToKg(137.5)
-    expect(kg).toBe(Math.round(kg * 1e4) / 1e4)
+    expect(kg).toBe(Math.round(kg * 1e6) / 1e6)
+  })
+  it('shows pounds in kilograms as the exact conversion rounds, not as a rounded copy rounds again', () => {
+    expect(formatWeight(lbToKg(135), 'kg')).toBe('61.23 kg') // 61.23497; four stored decimals made it 61.24
+    for (let lb = 0; lb <= 1000; lb += 0.25) expect(displayWeight(lbToKg(lb), 'kg')).toBeCloseTo(Math.round(lb * 45.359237) / 100, 8)
   })
   it('formats without trailing zeros', () => {
     expect(formatWeight(lbToKg(135), 'lb')).toBe('135 lb')

@@ -19,7 +19,7 @@ const INDEXES: Record<TableName, string> = {
 }
 
 export function openDb(name: string): ForgeDB {
-  const db = new Dexie(name) as ForgeDB
+  const db = new Dexie(name, { cache: 'disabled' }) as ForgeDB
   // Never edit a released version; add the next one, so data on phones is upgraded instead of lost.
   db.version(1).stores({ ...INDEXES, outbox: '++seq', meta: 'key', photo_blobs: 'id' })
   return db

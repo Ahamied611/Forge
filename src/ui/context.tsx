@@ -1,6 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { ForgeDB } from '../data/db.ts'
+import { watch } from '../data/watch.ts'
 import { DEFAULT_PREFERENCES, preferences, type Preferences } from '../data/repo.ts'
 import { adjust, pause, remaining, resume, start, type RestTimer } from '../domain/timer.ts'
 import type { CoachTransport } from '../services/coach.ts'
@@ -10,10 +10,16 @@ interface Forge extends Rest { db: ForgeDB; prefs: Preferences; coach: CoachTran
 const Context = createContext<Forge | null>(null)
 export const useForge = () => use(Context)!
 
-/** Reads from the local database and re-renders when it changes. */
-export const useLive = <T,>(query: (db: ForgeDB) => Promise<T>, deps: unknown[] = []): T | undefined => {
-  const { db } = useForge()
-  return useLiveQuery(() => query(db), [db, ...deps])
+/** Reads from the local database and re-renders when what it read changes. Undefined until the first answer for these deps. */
+export const useLive = <T,>(query: (db: ForgeDB) => Promise<T>, deps: unknown[] = []): T | undefined => useWatch(useForge().db, query, deps)
+
+function useWatch<T>(db: ForgeDB, query: (db: ForgeDB) => Promise<T>, deps: unknown[] = []): T | undefined {
+  const [state, setState] = useState<{ key?: string; value?: T; error?: unknown }>({})
+  const key = JSON.stringify([db.name, ...deps])
+  useEffect(() => watch(db, query, (value) => setState({ key, value }), (error) => { if (db.isOpen()) setState({ key, error }) }), [db, key])
+  if (state.key !== key) return undefined // never show one day's or exercise's numbers under another
+  if (state.error) throw state.error
+  return state.value
 }
 
 const REST_KEY = 'forge:rest'
@@ -22,7 +28,7 @@ function loadRest(): RestTimer | null {
 }
 
 export function ForgeProvider({ db, coach = null, children }: { db: ForgeDB; coach?: CoachTransport | null; children: ReactNode }) {
-  const prefs = useLiveQuery(() => preferences(db), [db]) ?? DEFAULT_PREFERENCES
+  const prefs = useWatch(db, preferences) ?? DEFAULT_PREFERENCES
   const [message, setMessage] = useState<string | null>(null)
   const [timer, setTimer] = useState(loadRest)
   useEffect(() => { document.documentElement.dataset.theme = prefs.theme }, [prefs.theme])

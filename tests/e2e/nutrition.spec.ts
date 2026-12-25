@@ -11,7 +11,7 @@ test('search, log a serving, see totals change, and keep them after a refresh', 
 
   await page.getByRole('button', { name: 'Add to Lunch' }).click()
   await page.getByPlaceholder('Search foods').fill('oats')
-  await page.getByRole('button', { name: /Rolled oats/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Rolled oats/ }).click()
   await page.getByLabel('Amount').fill('100')
   await page.getByRole('button', { name: 'Add to diary' }).click()
   await expect(page.getByTestId('kcal-eaten')).toHaveText('570')
