@@ -34,4 +34,6 @@ npx playwright test              # complete journeys at iPhone and desktop size;
 2. For AI chat: `npx supabase secrets set ANTHROPIC_API_KEY=...`, then `npx supabase functions deploy coach`. The key stays on the server.
 3. Host it on Vercel: import this repository; `vercel.json` holds the settings. For accounts and sync, set the two variables in `.env.example`, then redeploy. Without them FORGE runs on the device only.
 
-**Install on iPhone:** open the live address in Safari, tap Share, then Add to Home Screen. The camera scanner asks for permission on first use.
+**As an iOS app:** see [docs/IPHONE.md](docs/IPHONE.md). The project is in `ios/`; GitHub builds it with `.github/workflows/ios.yml`.
+
+**As a web app on iPhone:** open the live address in Safari, tap Share, then Add to Home Screen. The camera scanner asks for permission on first use.
