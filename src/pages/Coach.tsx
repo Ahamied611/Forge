@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import * as repo from '../data/repo.ts'
 import { factsFor } from '../domain/coach.ts'
 import { localDate } from '../domain/dates.ts'
@@ -29,8 +30,8 @@ function Plan() {
   if (!recs) return null
   return (
     <>
-      {recs.length === 0 ? <Card><Empty>Complete a workout and the coach compares it with your rep range. Every suggestion shows the sets it is based on.</Empty></Card> : <>
-        {today === null && <div className="mb-3 flex items-center justify-between gap-3 rounded-card bg-card py-2 pr-2 pl-4"><p className="text-soft">How did you sleep and recover?</p><Button onClick={() => setCheckin(true)}>Check in</Button></div>}
+      {recs.length === 0 ? <Card><Empty action={<Link to="/train" className="inline-flex min-h-11 items-center rounded-control bg-raised px-4 text-ink">Open Train</Link>}>Complete a workout and the coach compares it with your rep range. Every suggestion shows the sets it is based on.</Empty></Card> : <>
+        {today === null && <div className="mb-3 flex items-center justify-between gap-3 rounded-card bg-card py-2 pr-2 pl-4"><p className="text-soft">How did you sleep and recover?</p><Button className="shrink-0" onClick={() => setCheckin(true)}>Check in</Button></div>}
         <div className="grid gap-3 lg:grid-cols-2 lg:items-start">{recs.map((r) => <RecCard key={r.id} rec={r} />)}</div>
         <p className="mt-4 text-sm text-mute">Suggestions come from fixed progression rules applied to your own sets. Nothing changes in your plan until you accept it. This is training guidance, not medical advice.</p></>}
       {checkin && <CheckinSheet onClose={() => setCheckin(false)} />}

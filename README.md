@@ -2,7 +2,7 @@
 
 Personal nutrition, training and strength tracking with a coach that works from your own records. It is a web app you install on the iPhone Home Screen, not an App Store app.
 
-**Status:** design approved, final visuals in progress (phase 5). Records stay on the device: no production database or AI key exists yet. See [docs/TESTING.md](docs/TESTING.md) for what is and is not verified, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works.
+**Status:** design approved, final visuals done (phase 5). Records stay on the device: no production database or AI key exists yet. See [docs/TESTING.md](docs/TESTING.md) for what is and is not verified, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works.
 
 ## Run it
 

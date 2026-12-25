@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test'
+import { addExercise, customFood, newRoutine, open, startEmpty, tab, workout } from './helpers.ts'
+
+test('Nutrition without targets or food explains itself instead of showing an empty chart', async ({ page }) => {
+  await open(page)
+  await tab(page, 'Nutrition')
+  await expect(page.getByText('Fiber 0 g, saturated fat 0 g')).toBeVisible()
+  await expect(page.getByText('Nothing logged in the last 14 days.')).toBeVisible()
+  await expect(page.getByRole('img', { name: /Energy logged per day/ })).toHaveCount(0)
+  await customFood(page, 'Rolled oats', '380')
+  await page.getByLabel('Amount').fill('50')
+  await page.getByRole('button', { name: 'Add to diary' }).click()
+  await expect(page.getByRole('img', { name: /Energy logged per day/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Set your daily targets' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Settings' })).toHaveCount(0) // no link to the page you are on
+})
+
+test('the routine editor shows one line per exercise and opens its fields on tap', async ({ page }) => {
+  await open(page)
+  await newRoutine(page)
+  await page.getByLabel('Routine name').fill('Push day')
+  await addExercise(page, 'Overhead Press')
+  const row = page.getByRole('button', { name: /^Edit Overhead Press/ })
+  await expect(row).toContainText(/\d sets, \d+ to \d+ reps, \d+ s rest/)
+  await expect(page.getByLabel('Reps from')).toHaveCount(0)
+  await row.click()
+  await page.getByLabel('Sets', { exact: true }).fill('5')
+  await page.getByLabel('Reps from').fill('12')
+  await page.getByLabel('Reps to').fill('3')
+  await row.click()
+  await expect(page.getByText('The first rep number must not be above the second')).toBeVisible() // a closed row still says why saving is off
+  await expect(page.getByRole('button', { name: 'Save routine' })).toBeDisabled()
+  await row.click()
+  await page.getByLabel('Reps to').fill('15')
+  await row.click()
+  await expect(row).toContainText('5 sets, 12 to 15 reps')
+  await page.getByRole('button', { name: 'Save routine' }).click()
+  await page.getByRole('link', { name: 'Edit Push day' }).click()
+  await expect(row).toContainText('5 sets, 12 to 15 reps')
+})
+
+for (const width of [375, 393]) test(`last time's numbers are never cut off at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 852 })
+  await open(page)
+  await workout(page, [['242.5', '12']])
+  await startEmpty(page)
+  await addExercise(page, 'Bench Press')
+  const last = page.getByTestId('last-time').first()
+  await expect(last).toHaveText('242.5 x 12')
+  expect(await last.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+  const card = page.getByRole('region', { name: 'Bench Press' })
+  expect(await card.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+})
+
+test('setup asks for the few numbers the estimate needs, and keeps the rest folded', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByLabel('Year of birth')).toBeVisible()
+  await expect(page.getByLabel('Food preferences')).toBeHidden()
+  await page.getByText('More about you').click()
+  await page.getByLabel('Food preferences').fill('No pork')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Start using FORGE' }).click()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Edit profile' }).click()
+  await page.getByText('More about you').click()
+  await expect(page.getByLabel('Food preferences')).toHaveValue('No pork')
+})
