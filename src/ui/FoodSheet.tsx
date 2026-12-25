@@ -11,6 +11,7 @@ import { searchVerified, type ReferenceFood } from '../services/usda.ts'
 import { PREVIEW } from '../services/session.ts'
 import { useForge, useLive } from './context.tsx'
 import { Button, Card, Empty, Field, IconButton, Segmented, Select, Sheet, Tag } from './kit.tsx'
+import { LabelCamera } from './LabelCamera.tsx'
 import { Scanner } from './Scanner.tsx'
 
 export const MEAL_NAMES: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }
@@ -30,7 +31,7 @@ export function Quality({ source, verification }: Pick<repo.Food, 'source' | 've
   return <Tag>{source === 'recipe' ? 'Your recipe' : 'Entered by you'}</Tag>
 }
 
-type View = { at: 'list' } | { at: 'scan' } | { at: 'missed'; lookup: Exclude<Lookup, { status: 'found' }> } | { at: 'form'; food?: repo.Food; barcode?: string } | { at: 'food'; id: string } | { at: 'recipe'; id: string } | { at: 'recipe-form'; recipe?: Row<'recipes'> }
+type View = { at: 'list' } | { at: 'scan' } | { at: 'missed'; lookup: Exclude<Lookup, { status: 'found' }> } | { at: 'label'; barcode?: string } | { at: 'form'; food?: repo.Food; barcode?: string; photo?: Blob } | { at: 'food'; id: string } | { at: 'recipe'; id: string } | { at: 'recipe-form'; recipe?: Row<'recipes'> }
 
 export function FoodSheet({ meal: initial, date, scan, onClose }: { meal: Meal; date: string; scan?: boolean; onClose: () => void }) {
   const { db, attempt, toast } = useForge()
@@ -50,19 +51,22 @@ export function FoodSheet({ meal: initial, date, scan, onClose }: { meal: Meal; 
     const r = await lookupBarcode(db, p.barcode!).finally(() => setBusy(false))
     await attempt((r.status === 'found' ? Promise.resolve(r.food) : repo.saveFood(db, { ...p, fetched_at: new Date().toISOString() })).then((f) => setView({ at: 'food', id: f.id })))
   }
-  const title = { list: `Add to ${MEAL_NAMES[meal].toLowerCase()}`, scan: 'Scan a product', missed: 'Product not found', form: 'food' in view && view.food ? 'Correct food' : 'New food', food: 'Log food', recipe: 'Log recipe', 'recipe-form': 'Recipe' }[view.at]
+  const title = { list: `Add to ${MEAL_NAMES[meal].toLowerCase()}`, scan: 'Scan a product', missed: 'Product not found', label: 'Photo of the label', form: 'food' in view && view.food ? 'Correct food' : 'New food', food: 'Log food', recipe: 'Log recipe', 'recipe-form': 'Recipe' }[view.at]
+  // The iOS app can read a label, so a new food starts with its camera. The web app starts with the empty form.
+  const create = (barcode?: string) => setView({ at: NATIVE ? 'label' : 'form', barcode })
   const logged = () => { toast(`Added to ${MEAL_NAMES[meal].toLowerCase()}`); onClose() }
   return (
     <Sheet title={title} onClose={onClose}>
-      {view.at === 'list' && <FoodList onOpen={setView} onProduct={pick} onVerified={(f) => attempt(repo.saveReferenceFood(db, f).then((x) => setView({ at: 'food', id: x.id })))} />}
+      {view.at === 'list' && <FoodList onOpen={setView} onCreate={() => create()} onProduct={pick} onVerified={(f) => attempt(repo.saveReferenceFood(db, f).then((x) => setView({ at: 'food', id: x.id })))} />}
       {view.at === 'scan' && (busy ? <p role="status" className="py-10 text-center text-soft">Looking up the product</p> : <Scanner onCode={look} />)}
       {view.at === 'missed' && (
         <div className="grid gap-4">
           <p className="text-soft">{view.lookup.status === 'unavailable' ? <>Open Food Facts could not be reached for <span className="num">{view.lookup.barcode}</span>. {PREVIEW ? 'This design preview cannot contact it; the installed app can. You can enter the label yourself.' : 'Check your connection and try again, or enter the label yourself.'}</> : view.lookup.status === 'invalid' ? 'That is not a valid product barcode.' : <><span className="num">{view.lookup.barcode}</span> is not in Open Food Facts. You can enter the values from the label.</>}</p>
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => (view.lookup.status === 'unavailable' ? look(view.lookup.barcode) : setView({ at: 'scan' }))}>Try again</Button><Button variant="primary" onClick={() => setView({ at: 'form', barcode: view.lookup.barcode })}>Enter it yourself</Button></div>
+          <div className="grid grid-cols-2 gap-3"><Button onClick={() => (view.lookup.status === 'unavailable' ? look(view.lookup.barcode) : setView({ at: 'scan' }))}>Try again</Button><Button variant="primary" onClick={() => create(view.lookup.barcode)}>Enter it yourself</Button></div>
         </div>
       )}
-      {view.at === 'form' && <FoodForm food={view.food} barcode={view.barcode} onSaved={(id) => setView({ at: 'food', id })} />}
+      {view.at === 'label' && <LabelCamera onPhoto={(photo) => setView({ at: 'form', barcode: view.barcode, photo })} onSkip={() => setView({ at: 'form', barcode: view.barcode })} />}
+      {view.at === 'form' && <FoodForm food={view.food} barcode={view.barcode} photo={view.photo} onSaved={(id) => setView({ at: 'food', id })} />}
       {view.at === 'food' && <LogFood id={view.id} meal={meal} setMeal={setMeal} date={date} onEdit={(food) => setView({ at: 'form', food })} onLogged={logged} />}
       {view.at === 'recipe' && <LogRecipe id={view.id} meal={meal} setMeal={setMeal} date={date} onEdit={(recipe) => setView({ at: 'recipe-form', recipe })} onLogged={logged} />}
       {view.at === 'recipe-form' && <RecipeForm recipe={view.recipe} onSaved={(id) => setView({ at: 'recipe', id })} />}
@@ -71,7 +75,7 @@ export function FoodSheet({ meal: initial, date, scan, onClose }: { meal: Meal; 
 }
 
 const FEW = 6
-function FoodList({ onOpen, onProduct, onVerified }: { onOpen: (v: View) => void; onProduct: (p: ProductFood) => void; onVerified: (f: ReferenceFood) => void }) {
+function FoodList({ onOpen, onCreate, onProduct, onVerified }: { onOpen: (v: View) => void; onCreate: () => void; onProduct: (p: ProductFood) => void; onVerified: (f: ReferenceFood) => void }) {
   const { db, attempt } = useForge()
   const [q, setQ] = useState('')
   const [online, setOnline] = useState<ProductFood[] | 'busy' | 'unavailable' | null>(null)
@@ -104,7 +108,7 @@ function FoodList({ onOpen, onProduct, onVerified }: { onOpen: (v: View) => void
       </form>
       <div className="grid grid-cols-3 gap-2">
         <Button className="!px-1 text-sm" onClick={() => onOpen({ at: 'scan' })}><ScanBarcode size={18} strokeWidth={1.5} />Scan</Button>
-        <Button className="!px-1 text-sm" onClick={() => onOpen({ at: 'form' })}><Plus size={18} strokeWidth={1.5} />Create food</Button>
+        <Button className="!px-1 text-sm" onClick={onCreate}><Plus size={18} strokeWidth={1.5} />Create food</Button>
         <Button className="!px-1 text-sm" onClick={() => onOpen({ at: 'recipe-form' })}><ChefHat size={18} strokeWidth={1.5} />Recipe</Button>
       </div>
       <h3 className="mt-5 mb-1 text-sm text-mute">{text ? 'Your foods' : 'Favorites and recent'}</h3>
@@ -126,14 +130,14 @@ function FoodList({ onOpen, onProduct, onVerified }: { onOpen: (v: View) => void
 }
 
 const LABELS: Record<Nutrient, string> = { kcal: 'Calories', protein_g: 'Protein (g)', carbs_g: 'Carbs (g)', fat_g: 'Fat (g)', sat_fat_g: 'Saturated fat (g)', fiber_g: 'Fiber (g)' }
-function FoodForm({ food, barcode, onSaved }: { food?: repo.Food; barcode?: string; onSaved: (id: string) => void }) {
+function FoodForm({ food, barcode, photo, onSaved }: { food?: repo.Food; barcode?: string; photo?: Blob; onSaved: (id: string) => void }) {
   const { db, attempt } = useForge()
   const [v, setV] = useState<Record<string, string>>({ name: food?.name ?? '', brand: food?.brand ?? '', barcode: food?.barcode ?? barcode ?? '', serving_name: food?.serving_name ?? '', serving: String(food?.serving_g ?? food?.serving_ml ?? ''), ...Object.fromEntries(NUTRIENTS.map((n) => [n, String(food?.[n] ?? '')])) })
   const [basis, setBasis] = useState(food?.basis ?? 'per_100g')
   const [estimated, setEstimated] = useState(food?.verification === 'estimated')
   const [servingIn, setServingIn] = useState<'g' | 'ml'>(food?.serving_ml && !food.serving_g ? 'ml' : 'g')
   const [label, setLabel] = useState<'reading' | 'failed' | 'none' | { missing: Nutrient[] }>()
-  const readPhoto = async (photo?: File) => {
+  const readPhoto = async (photo?: Blob) => {
     if (!photo) return
     setLabel('reading')
     try {
@@ -145,6 +149,7 @@ function FoodForm({ food, barcode, onSaved }: { food?: repo.Food; barcode?: stri
       setLabel({ missing: NUTRIENTS.filter((n) => r[n] === null) })
     } catch (e) { console.warn('The label could not be read', e); setLabel('failed') }
   }
+  useEffect(() => { void readPhoto(photo) }, [photo])
   const num = (k: string, max = 9999) => (v[k].trim() ? parseNumber(v[k], max) : null)
   const bad = (k: string, max?: number) => !!v[k].trim() && num(k, max) === null
   const bind = (k: string) => ({ value: v[k], onChange: (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value }) })
@@ -162,7 +167,7 @@ function FoodForm({ food, barcode, onSaved }: { food?: repo.Food; barcode?: stri
   return (
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (ok) void save() }}>
       {NATIVE && <div className="grid gap-2">
-        <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-control bg-raised px-4 focus-within:outline-2 focus-within:outline-accent-ink"><Camera size={18} strokeWidth={1.5} aria-hidden />Photo of the nutrition label
+        <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-control bg-raised px-4 focus-within:outline-2 focus-within:outline-accent-ink"><Camera size={18} strokeWidth={1.5} aria-hidden />{label ? 'Use another photo' : 'Photo of the nutrition label'}
           <input type="file" data-dense accept="image/*" className="sr-only" disabled={label === 'reading'} onChange={(e) => { void readPhoto(e.target.files?.[0]); e.target.value = '' }} /></label>
         <p role="status" className={`text-sm ${typeof label === 'object' || label === 'none' || label === 'failed' ? 'text-amber' : 'text-mute'}`}>{!label ? 'Fills in the numbers below. The photo stays on your phone and is not saved.'
           : label === 'reading' ? 'Reading the label' : label === 'failed' ? 'That photo could not be read. Try again, or type the values in.' : label === 'none' ? 'No nutrition label was found in that photo. Hold the phone straight above the label, fill the frame with it, and try again.'

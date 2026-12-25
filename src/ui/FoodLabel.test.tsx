@@ -14,13 +14,16 @@ import { FoodSheet } from './FoodSheet.tsx'
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true } // jsdom has none
 let db: ForgeDB
 const MILK: LabelFacts = { basis: 'per_serving', serving: 240, unit: 'ml', serving_name: '1 cup', kcal: 110, fat_g: 2.5, sat_fat_g: 1.5, carbs_g: 13, fiber_g: null, protein_g: 8 }
+const stop = vi.fn()
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
-const shoot = () => userEvent.upload(field('Photo of the nutrition label'), new File(['x'], 'label.jpg', { type: 'image/jpeg' }))
+const LABEL = new File(['x'], 'label.jpg', { type: 'image/jpeg' })
+const shoot = () => userEvent.upload(screen.getByLabelText(/Photo of the nutrition label|Use another photo/), LABEL)
 beforeEach(async () => {
   db = openDb(`fl-${crypto.randomUUID()}`); photo.fails = false; photo.result = MILK
   render(<ForgeProvider db={db}><FoodSheet meal="breakfast" date="2026-12-24" onClose={() => {}} /></ForgeProvider>)
 })
-const create = () => userEvent.click(screen.getByRole('button', { name: 'Create food' }))
+const open = () => userEvent.click(screen.getByRole('button', { name: 'Create food' }))
+const create = async () => { await open(); await userEvent.click(screen.getByRole('button', { name: 'Type it in' })) }
 
 it('fills the form from a photo, names what was not found, and saves only when asked', async () => {
   await create()
@@ -54,4 +57,27 @@ it('keeps milliliters when a food measured per serving is corrected', async () =
   await userEvent.click(await screen.findByRole('button', { name: /Correct|Edit/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Save food' }))
   await waitFor(async () => expect((await repo.listFoods(db))[0]).toMatchObject({ serving_ml: 330, serving_g: null }))
+})
+
+it('opens the camera for a new food, and one tap closes it and fills the form', async () => {
+  stop.mockClear()
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { mediaDevices: { getUserMedia: async () => { const t = { stop }; return { getTracks: () => [t], getVideoTracks: () => [t] } } } }))
+  HTMLMediaElement.prototype.play = async () => {}
+  HTMLCanvasElement.prototype.getContext = (() => ({ drawImage() {} })) as any
+  HTMLCanvasElement.prototype.toBlob = (done) => done(LABEL)
+  await open()
+  const shutter = await screen.findByRole('button', { name: 'Take the picture' })
+  await waitFor(() => expect(shutter).toBeEnabled())
+  await userEvent.click(shutter)
+  await waitFor(() => expect(field('Calories').value).toBe('110'))
+  expect(stop).toHaveBeenCalled()
+  expect(document.querySelector('video')).toBeNull()
+  vi.unstubAllGlobals()
+})
+
+it('still offers a photo or typing when there is no camera', async () => {
+  await open()
+  expect(await screen.findByText(/No camera was found/)).toBeInTheDocument()
+  await userEvent.upload(field('Choose a photo'), LABEL)
+  await waitFor(() => expect(field('Calories').value).toBe('110'))
 })

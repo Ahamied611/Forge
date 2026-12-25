@@ -4,10 +4,10 @@ Prototype, 25 December 2026. Tests were written first, seen failing, then made t
 
 | Suite | Tests | Passed | Failed |
 |---|---|---|---|
-| Calculations, storage, services, components | 219 | 219 | 0 |
+| Calculations, storage, services, components | 221 | 221 | 0 |
 | Database, security and sync on a real local Postgres | 52 | 52 | 0 |
 | Complete journeys in Chromium (iPhone size and desktop) | 32 | 32 | 0 |
-| **Total** | **303** | **303** | **0** |
+| **Total** | **305** | **305** | **0** |
 
 The database suite includes all 15 acceptance checks from the specification: `tests/integration/acceptance.test.ts`.
 
