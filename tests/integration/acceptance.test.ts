@@ -77,11 +77,11 @@ describe('database acceptance', () => {
     expect(await sql('select status, target_reps, confidence from recommendations where user_id = $1 and exercise_id = $2', [u.uid, libraryId('bench-press')])).toEqual([{ status: 'rejected', target_reps: r.target_reps, confidence: 'insufficient' }])
   })
   it('13. converts measurement units after a full round trip', async () => {
-    const { data } = await u.client.from('workout_sets').select('weight_kg').limit(1)
-    expect(displayWeight(data![0].weight_kg, 'lb')).toBe(135)
+    const { data } = await u.client.from('exercise_history').select('weight_kg')
+    expect(data!.map((r) => displayWeight(r.weight_kg, 'lb'))).toEqual(Array(6).fill(135))
   })
   it('14. exports historical data', async () => {
-    expect((await exportCsv(db, 'workouts', 'lb')).trim().split('\r\n')).toHaveLength(7)
+    expect((await exportCsv(db, 'workouts')).trim().split('\r\n')).toHaveLength(7)
     expect((await exportJson(db)).tables.workout_sets).toHaveLength((await db.workout_sets.count()))
   })
   it('15. recovers everything after reopening, and on a second device', async () => {

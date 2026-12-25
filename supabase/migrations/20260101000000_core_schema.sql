@@ -247,7 +247,7 @@ create index recommendations_exercise on recommendations (user_id, exercise_id, 
 create function sync_push(ops jsonb) returns jsonb language plpgsql security invoker set search_path = 'public' as $$
 declare
   uid uuid := auth.uid(); op jsonb; ch jsonb; results jsonb := '[]'; revs jsonb;
-  t text; incoming jsonb; cur jsonb; merged jsonb; cols text; new_rev bigint;
+  t text; incoming jsonb; cur jsonb; merged jsonb; cols text; new_rev bigint; mine jsonb := '{}'; k text;
 begin
   if uid is null then raise exception 'not signed in' using errcode = '42501'; end if;
   perform pg_advisory_xact_lock(hashtextextended(uid::text, 0));
@@ -263,20 +263,23 @@ begin
         if t is null or not t = any (sync_tables()) then raise exception 'unknown table %', t; end if;
         incoming := (ch->'row') || jsonb_build_object('user_id', uid, 'updated_at', least(coalesce((ch->'row'->>'updated_at')::timestamptz, now()), now()));
         execute format('select to_jsonb(x) from %I x where user_id = $1 and id = $2', t) into cur using uid, (incoming->>'id')::uuid;
-        if cur is not null and (cur->>'rev')::bigint > coalesce((ch->>'base_rev')::bigint, 0) then
+        k := t || (incoming->>'id');
+        -- A row this same call already wrote is the client's own earlier edit, not a conflict.
+        if cur is not null and (cur->>'rev')::bigint > greatest(coalesce((ch->>'base_rev')::bigint, 0), coalesce((mine->>k)::bigint, 0)) then
           execute format('select to_jsonb(jsonb_populate_record(null::%I, $1))', t) into merged using cur || incoming;
           if merged - '{rev,updated_at,created_at}'::text[] = cur - '{rev,updated_at,created_at}'::text[] then
             revs := revs || jsonb_build_object('table', t, 'id', cur->>'id', 'rev', (cur->>'rev')::bigint);
             continue;
           elsif (incoming->>'updated_at')::timestamptz < (cur->>'updated_at')::timestamptz then
             insert into sync_conflicts (user_id, table_name, row_id, losing_row) values (uid, t, (cur->>'id')::uuid, incoming);
-            continue; -- the client picks up the winning version on its next pull
+            revs := revs || jsonb_build_object('table', t, 'id', cur->>'id', 'rev', (cur->>'rev')::bigint, 'row', cur - 'user_id');
+            continue;
           end if;
           insert into sync_conflicts (user_id, table_name, row_id, losing_row) values (uid, t, (cur->>'id')::uuid, cur);
         end if;
         select string_agg(format('%I', a.attname), ',') into cols from pg_attribute a
           where a.attrelid = format('public.%I', t)::regclass and a.attnum > 0 and not a.attisdropped
-            and (incoming ? a.attname) and a.attname not in ('rev', 'created_at');
+            and (incoming ? a.attname) and a.attname <> 'rev' and (cur is null or a.attname <> 'created_at');
         if cur is null then
           execute format('insert into %1$I (%2$s) select %2$s from jsonb_populate_record(null::%1$I, $1) returning rev', t, cols) into new_rev using incoming;
         else
@@ -284,6 +287,7 @@ begin
             into new_rev using incoming, uid, (incoming->>'id')::uuid;
         end if;
         revs := revs || jsonb_build_object('table', t, 'id', incoming->>'id', 'rev', new_rev);
+        mine := mine || jsonb_build_object(k, new_rev);
       end loop;
       insert into sync_ops (user_id, op_id) values (uid, (op->>'op_id')::uuid);
       results := results || jsonb_build_object('op_id', op->>'op_id', 'status', 'applied', 'revs', revs);

@@ -210,10 +210,10 @@ describe('export and backup', () => {
     await logWorkout([[135, 10]], { at: '2026-01-05T10:00:00Z' })
     const f = await repo.saveFood(db, { name: '=Bar, "dark"', brand: null, barcode: null, source: 'manual', verification: 'manual', basis: 'per_serving', kcal: 200, protein_g: null, carbs_g: 1, fat_g: 1, sat_fat_g: null, fiber_g: null, serving_name: null, serving_g: null, serving_ml: null })
     await repo.logFood(db, { foodId: f.id, quantity: 1, unit: 'serving', meal: 'snacks', date: '2026-01-05' })
-    const w = (await exportCsv(db, 'workouts', 'lb')).split('\r\n')
+    const w = (await exportCsv(db, 'workouts')).split('\r\n')
     expect(w[0]).toMatch(/^date,workout,exercise,set,set_type,load,weight_lb,weight_kg,reps/)
     expect(w[1]).toContain('Bench Press,1,working,barbell_total,135,61.235,10')
-    const n = (await exportCsv(db, 'nutrition', 'lb')).split('\r\n')
+    const n = (await exportCsv(db, 'nutrition')).split('\r\n')
     expect(n[1]).toContain(`"'=Bar, ""dark"""`)
     expect(n[1]).toContain(',200,,1,1,') // unknown protein stays blank
   })
