@@ -4,10 +4,10 @@ Prototype, 25 December 2026. Tests were written first, seen failing, then made t
 
 | Suite | Tests | Passed | Failed |
 |---|---|---|---|
-| Calculations, storage, services, components | 218 | 218 | 0 |
+| Calculations, storage, services, components | 219 | 219 | 0 |
 | Database, security and sync on a real local Postgres | 52 | 52 | 0 |
 | Complete journeys in Chromium (iPhone size and desktop) | 32 | 32 | 0 |
-| **Total** | **302** | **302** | **0** |
+| **Total** | **303** | **303** | **0** |
 
 The database suite includes all 15 acceptance checks from the specification: `tests/integration/acceptance.test.ts`.
 
@@ -21,6 +21,7 @@ The database suite includes all 15 acceptance checks from the specification: `te
 | Starting a workout could return to the Train page | The workout screen reads its own state |
 | Correcting a drink measured per serving turned its milliliters into grams | The form keeps the unit, with a regression test |
 | The page behind an open sheet could scroll | The page is locked while a sheet is open, with a regression test |
+| With the page locked, iOS placed a sheet behind the keyboard | The sheet is measured from the root height, with a regression test. Found in the iPhone simulator |
 | Long exercise names widened the page on phones | Fixed, with a regression test |
 
 ## Tests that were changed

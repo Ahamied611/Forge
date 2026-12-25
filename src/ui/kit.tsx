@@ -89,15 +89,16 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     if (!view) return
     let open = false
     const fit = () => {
-      const sheet = ref.current, keyboard = view.scale === 1 && window.innerHeight - view.height > 100
+      // innerHeight changes with the keyboard while the page behind is locked; the root's height does not.
+      const sheet = ref.current, full = document.documentElement.clientHeight, keyboard = view.scale === 1 && full - view.height > 100
       if (!sheet || (!keyboard && !open)) return
       sheet.style.maxHeight = keyboard ? `calc(${view.height - 8}px - env(safe-area-inset-top))` : ''
-      sheet.style.marginBottom = keyboard ? `${window.innerHeight - view.height - view.offsetTop}px` : ''
+      sheet.style.marginBottom = keyboard ? `${full - view.height - view.offsetTop}px` : ''
       if (!keyboard) window.scrollTo(0, scrolled) // iOS leaves the page where the keyboard pushed it
       open = keyboard
     }
     view.addEventListener('resize', fit); view.addEventListener('scroll', fit)
-    return () => { view.removeEventListener('resize', fit); view.removeEventListener('scroll', fit) }
+    return () => { view.removeEventListener('resize', fit); view.removeEventListener('scroll', fit); if (open) window.scrollTo(0, scrolled) }
   }, [])
   return (
     <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}
