@@ -29,7 +29,7 @@ Rules that protect history:
 
 ## Sync
 
-The device writes first, always. Each edit and its queue entry are saved in one transaction. `sync_push` applies an edit once however often it is retried, all of it or none of it. `sync_pull` pages through changes by server revision. If two devices edit the same row, the newest edit wins and the other version is kept in `row_conflicts`.
+The device writes first, always. Each edit and its queue entry are saved in one transaction. `sync_push` applies an edit once however often it is retried, all of it or none of it. `sync_pull` pages through changes by server revision. If two devices edit the same row, the newest edit wins and the other version is kept in `sync_conflicts`.
 
 Browsers commit to IndexedDB slightly after a keystroke, so numbers typed into a set are also noted synchronously and restored on open (`src/data/typed.ts`).
 

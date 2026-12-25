@@ -31,10 +31,11 @@ The database suite includes all 15 acceptance checks from the specification: `te
 - Every main screen by screenshot, at iPhone and desktop size, with sample data.
 - The `coach` function in Deno: 401 without a valid sign-in, 400 for a bad request, 503 without an AI key.
 
+- Live Open Food Facts lookups on 25 December 2026: five real barcodes and one search returned products through the app's own code. Automated tests use stubbed replies, so they do not depend on that service. Its data is entered by volunteers and can be wrong: one test barcode belongs to a pen and came back as a seasoning. The app shows the source and lets you correct values.
+
 ## Not verified
 
 - **A real iPhone.** Safari, Home Screen install, camera, rest-timer sound and notifications have not been tried on a device.
-- **Open Food Facts.** The network here blocks it. Lookups were tested against stubbed replies only.
 - **A real AI answer** through the `coach` function. There is no key yet. It also has not run inside Supabase's own runtime.
 - **Production.** Nothing is deployed.
 - **Progress photo upload from the screen** to cloud storage. The storage privacy rule itself is tested.
